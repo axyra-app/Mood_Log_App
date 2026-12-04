@@ -5,6 +5,7 @@ import type { PushSubscription, sendNotification } from 'web-push';
 import { getFirebaseAdminApp } from './_lib/firebaseAdmin.ts';
 import { beginSchedulerRun, classifyDispatch, getSchedulerSource, readSchedulerHealth, readSchedulerStatus, type DispatchCounts } from './_lib/pushSchedulerHealth.ts';
 import { readRequestBodyWithinLimit } from './_lib/requestUtils.ts';
+import { dueDay, localClock, nextReminderCheck, parkedCheckAt } from './_lib/reminderClock.ts';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const collection = 'dailyPushReminders';
@@ -30,28 +31,6 @@ function validSubscription(value: unknown): value is PushSubscription {
   } catch {
     return false;
   }
-}
-
-function localClock(timeZone: string, now = new Date()) {
-  const values = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now).map(({ type, value }) => [type, value]));
-  return { day: values.year + '-' + values.month + '-' + values.day, time: values.hour + ':' + values.minute };
-}
-
-const minuteOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-
-function dueDay(timeZone: string, scheduledTime: string, now: Date): string | null {
-  const current = localClock(timeZone, now);
-  const scheduled = minuteOfDay(scheduledTime);
-  const elapsed = minuteOfDay(current.time) - scheduled;
-  if (elapsed >= 0 && elapsed <= 29) return current.day;
-  if (elapsed + 1440 <= 29 && elapsed < 0) {
-    const earlier = localClock(timeZone, new Date(now.getTime() - 29 * 60_000));
-    if (earlier.day !== current.day && minuteOfDay(earlier.time) <= scheduled) return earlier.day;
-  }
-  return null;
 }
 
 const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex');
@@ -86,16 +65,24 @@ const isExpired = (device: Device, now: number) => device.expiresAt !== null && 
 function storeDevices(tx: Transaction, ref: DocumentReference, previous: DocumentData | undefined, devices: Devices, now: number,
   time = previous?.time, timeZone = previous?.timeZone, lastDay = previous?.lastDay ?? null) {
   const deviceIds = Object.keys(devices);
+  const nextCheckAt = reminderCheckAt(devices, now, time, timeZone, lastDay);
   if (deviceIds.length === 1) {
     // Preserve compatibility for one-device users across a rollout/rollback.
-    tx.set(ref, { time, timeZone, lastDay, ...devices[deviceIds[0]] });
+    tx.set(ref, { time, timeZone, lastDay, nextCheckAt, ...devices[deviceIds[0]] });
   } else if (deviceIds.length > 1) {
-    tx.set(ref, { time, timeZone, lastDay, devices, deviceIds });
+    tx.set(ref, { time, timeZone, lastDay, nextCheckAt, devices, deviceIds });
   } else if (lastDay) {
-    tx.set(ref, { lastDay, disabledAt: previous?.disabledAt ?? now });
+    const disabledAt = previous?.disabledAt ?? now;
+    tx.set(ref, { lastDay, disabledAt, nextCheckAt: disabledAt + disabledRetentionMs });
   } else {
     tx.delete(ref);
   }
+}
+
+function reminderCheckAt(devices: Devices, now: number, time: string, timeZone: string, lastDay: string | null) {
+  if (!Object.keys(devices).length) return parkedCheckAt;
+  const expirations = Object.values(devices).map(device => device.expiresAt ?? parkedCheckAt);
+  return Math.min(nextReminderCheck(timeZone, time, now, lastDay), ...expirations);
 }
 
 async function endpointOwners(tx: Transaction, reminders: CollectionReference, endpoint: string) {
@@ -147,6 +134,8 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     const probe = params.get('probe') === '1';
     const canary = params.get('canary') === '1';
     const dispatchCheck = params.get('dispatchCheck') === '1';
+    const minuteDispatch = params.get('minute') === '1';
+    const indexCoverage = params.get('indexCoverage') === '1';
     const source = getSchedulerSource(request.headers.get('x-mood-log-scheduler'));
     const migrationSource = process.env.PUSH_MIGRATION_SCHEDULER_SOURCE;
     const migrationSecret = process.env.PUSH_MIGRATION_SCHEDULER_SECRET;
@@ -165,6 +154,8 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     }
     if (health && (pilotMode || request.method !== 'GET' || healthSecret === schedulerSecret || healthSecret === migrationSecret
       || !secretMatches(token, healthSecret))) return json({}, 401);
+    if (indexCoverage && !health) return json({}, 401);
+    if (minuteDispatch && (!dedicatedDispatchToken || health || probe || canary || dispatchCheck)) return json({}, 401);
     if (request.method === 'POST') {
       if (!source || (pilotMode && (probe || source !== 'github-actions'))) return json({}, 400);
       const sourceSecret = source === 'github-actions' ? schedulerSecret
@@ -184,8 +175,14 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     try {
       const app = getApp();
       const db = getFirestore(app);
-      if (health) return json(await readSchedulerHealth(db, clock().getTime()));
       const reminders = db.collection(collection);
+      if (indexCoverage) {
+        const [total, indexed] = await Promise.all([
+          reminders.count().get(), reminders.where('nextCheckAt', '>=', 0).count().get(),
+        ]);
+        return json({ total: total.data().count, indexed: indexed.data().count });
+      }
+      if (health) return json(await readSchedulerHealth(db, clock().getTime()));
       if (request.method === 'POST' && source) {
         if (probe) {
           const finish = await beginSchedulerRun(db, source, 'probe', clock().getTime());
@@ -294,17 +291,17 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
         const finish = await beginSchedulerRun(db, source, 'dispatch', now.getTime());
         const counts: DispatchCounts = { attempted: 0, accepted: 0, rejected: 0, unknown: 0, expired: 0 };
         try {
-          // Keep the five-minute job bounded while on Firestore's free tier.
-          // Count one beyond the ceiling and stop without a partial fanout.
           const cloudflareMaxRecords = 75;
-          const batch = source === 'cloudflare'
-            ? await reminders.limit(cloudflareMaxRecords + 1).get() : await reminders.get();
-          if (source === 'cloudflare' && batch.size > cloudflareMaxRecords) {
+          const batch = minuteDispatch
+            ? await reminders.where('nextCheckAt', '<=', now.getTime()).orderBy('nextCheckAt').limit(40).get()
+            : source === 'cloudflare' ? await reminders.limit(cloudflareMaxRecords + 1).get() : await reminders.get();
+          if (!minuteDispatch && source === 'cloudflare' && batch.size > cloudflareMaxRecords) {
             await finish(clock().getTime(), 'error', counts);
             return json({ ok: false, outcome: 'scan-limit' }, 503);
           }
           const candidates = batch.docs.filter(snapshot => {
             const value = snapshot.data();
+            if (minuteDispatch || typeof value.nextCheckAt !== 'number') return true;
             if (typeof value.disabledAt === 'number' && value.disabledAt <= now.getTime() - disabledRetentionMs) return true;
             const devices = Object.values(readDevices(value));
             if (devices.some(candidate => isExpired(candidate, now.getTime()))) return true;
@@ -320,6 +317,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
               const value = snapshot.data();
               if (!value) return null;
               const claimTime = clock();
+              if (minuteDispatch && (typeof value.nextCheckAt !== 'number' || value.nextCheckAt > claimTime.getTime())) return null;
               if (typeof value.disabledAt === 'number' && value.disabledAt <= claimTime.getTime() - disabledRetentionMs) {
                 tx.delete(ref);
                 return null;
@@ -344,6 +342,11 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
               if (attempts.length || expired.length) {
                 const claimedDay = attempts.length ? day : value.lastDay;
                 storeDevices(tx, ref, value, devices, claimTime.getTime(), value.time, value.timeZone, claimedDay);
+              } else if (minuteDispatch || typeof value.nextCheckAt !== 'number') {
+                const checkAt = typeof value.disabledAt === 'number'
+                  ? value.disabledAt + disabledRetentionMs
+                  : reminderCheckAt(devices, claimTime.getTime(), value.time, value.timeZone, minuteDispatch && day ? day : value.lastDay);
+                tx.update(ref, { nextCheckAt: checkAt });
               }
               return { expired: expired.length, attempts, day };
             });
@@ -372,6 +375,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
             }
           };
           for (let offset = 0; offset < candidates.length; offset += 10) {
+            if (minuteDispatch && clock().getTime() - now.getTime() > 30_000) break;
             const results = await Promise.allSettled(candidates.slice(offset, offset + 10).map(dispatch));
             if (results.some(result => result.status === 'rejected')) throw new Error('Incomplete push batch');
           }
