@@ -76,7 +76,8 @@
     },
     "faye-websocket": {
       "websocket-driver": "0.8.3"
-    }
+    },
+    "tar": "^8.0.2"
   },
   "engines": {
     "node": "24.x"
