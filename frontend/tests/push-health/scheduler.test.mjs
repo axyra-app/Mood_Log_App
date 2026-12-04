@@ -3,8 +3,19 @@ import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createPushReminderHandler } from '../../api/push-reminders.ts';
+import { createPushReminderHandler, isFreshAppleCanarySubscription } from '../../api/push-reminders.ts';
 import { beginSchedulerRun, readSchedulerStatus } from '../../api/_lib/pushSchedulerHealth.ts';
+
+test('Apple pairing requires a fresh server-side registration and a supported Apple provider', () => {
+  const apple = 'https://web.push.apple.com/test';
+  assert.equal(isFreshAppleCanarySubscription(apple, 300, 100, 400), true);
+  assert.equal(isFreshAppleCanarySubscription('https://abc.push.apple.com/test', 300, 100, 400), true);
+  assert.equal(isFreshAppleCanarySubscription(apple, 99, 100, 400), false);
+  assert.equal(isFreshAppleCanarySubscription(apple, undefined, 100, 400), false);
+  assert.equal(isFreshAppleCanarySubscription(apple, 401, 100, 400), false);
+  assert.equal(isFreshAppleCanarySubscription('https://fcm.googleapis.com/test', 300, 100, 400), false);
+  assert.equal(isFreshAppleCanarySubscription('https://web.push.apple.com.example.test/test', 300, 100, 400), false);
+});
 
 test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated Firestore', async () => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');

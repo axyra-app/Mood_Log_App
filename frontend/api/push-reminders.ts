@@ -56,6 +56,14 @@ function dueDay(timeZone: string, scheduledTime: string, now: Date): string | nu
 
 const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex');
 
+export function isFreshAppleCanarySubscription(endpoint: string, savedAt: unknown, since: number, now: number) {
+  if (typeof savedAt !== 'number' || !Number.isSafeInteger(savedAt) || savedAt < since || savedAt > now) return false;
+  try {
+    const host = new URL(endpoint).hostname;
+    return host === 'web.push.apple.com' || /^[a-z0-9-]+\.push\.apple\.com$/.test(host);
+  } catch { return false; }
+}
+
 export function createPushReminderHandler(deliver?: typeof sendNotification, clock = () => new Date(), getApp = getFirebaseAdminApp) {
   return async function fetch(request: Request) {
     const publicKey = process.env.PUSH_PUBLIC_KEY;
@@ -115,19 +123,33 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
           vapidDetails: { subject: process.env.PUSH_VAPID_SUBJECT || 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
         };
         if (canary) {
-          const uid = process.env.PUSH_CANARY_UID ?? '';
+          let uid = process.env.PUSH_CANARY_UID ?? '';
           const device = process.env.PUSH_CANARY_DEVICE ?? '';
+          const email = process.env.PUSH_CANARY_VERIFIED_EMAIL?.trim().toLowerCase() ?? '';
+          const since = Number(process.env.PUSH_CANARY_SINCE ?? 0);
           const until = Number(process.env.PUSH_CANARY_UNTIL ?? 0);
-          if (!/^[a-zA-Z0-9_-]{1,128}$/.test(uid) || !/^[a-f0-9]{64}$/.test(device)
-            || !Number.isSafeInteger(until) || until <= now.getTime() || until - now.getTime() > 60 * 60_000) {
+          const applePairing = Boolean(email && !uid && !device && Number.isSafeInteger(since)
+            && since > 0 && since <= now.getTime() && until - since <= 60 * 60_000);
+          const pinned = !email && /^[a-zA-Z0-9_-]{1,128}$/.test(uid) && /^[a-f0-9]{64}$/.test(device);
+          if ((!pinned && !applePairing) || !Number.isSafeInteger(until)
+            || until <= now.getTime() || until - now.getTime() > 60 * 60_000) {
             return json({ ok: false, outcome: 'canary-closed' }, 409);
+          }
+          if (applePairing) {
+            try {
+              const account = await getAuth(app).getUserByEmail(email);
+              if (account.disabled || !account.emailVerified || account.email?.toLowerCase() !== email)
+                return json({ ok: false, outcome: 'canary-closed' }, 409);
+              uid = account.uid;
+            } catch { return json({ ok: false, outcome: 'canary-closed' }, 409); }
           }
           const ref = reminders.doc(uid);
           const claim = db.collection('pushPilotDispatches').doc('canary-' + String(until));
           const subscription = await db.runTransaction(async tx => {
             const value = (await tx.get(ref)).data();
             if ((await tx.get(claim)).exists || !validSubscription(value?.subscription)
-              || deviceId(value.subscription.endpoint) !== device
+              || (pinned ? deviceId(value.subscription.endpoint) !== device
+                : !isFreshAppleCanarySubscription(value.subscription.endpoint, value.savedAt, since, clock().getTime()))
               || (typeof value.expiresAt === 'number' && value.expiresAt <= clock().getTime())
               || clock().getTime() >= until) return null;
             if (!(await tx.get(db.collection('users').doc(uid))).exists
@@ -305,7 +327,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
         if (matching.docs.some(record => record.id !== uid)) return 409;
         tx.set(reminder, {
           subscription: { endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } },
-          time, timeZone, expiresAt, revision, lastDay: previous.data()?.lastDay ?? null,
+          time, timeZone, expiresAt, revision, savedAt: clock().getTime(), lastDay: previous.data()?.lastDay ?? null,
         });
         return 200;
       });
