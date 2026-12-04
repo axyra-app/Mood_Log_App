@@ -1,0 +1,184 @@
+:root {
+  --mood-canvas: #f5efe4;
+  --mood-surface: #fffbf3;
+  --mood-surface-muted: #ebe2d6;
+  --mood-text: #282027;
+  --mood-text-muted: #65565f;
+  --mood-border: #d5c6bb;
+  --mood-action: #63324f;
+  --mood-action-text: #fff9f1;
+  --mood-gradient: none;
+  --book-accent: #63324f;
+  --book-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+}
+:root.dark {
+  --mood-canvas: #211a21;
+  --mood-surface: #2d232c;
+  --mood-surface-muted: #392c36;
+  --mood-text: #f9eee7;
+  --mood-text-muted: #d3bec9;
+  --mood-border: #64505e;
+  --mood-action: #e5b9d1;
+  --mood-action-text: #321b2a;
+  --book-accent: #e5b9d1;
+}
+
+html { scroll-behavior: auto; }
+:focus-visible { outline-color: var(--book-accent); }
+.open-book { min-height: 100dvh; background: var(--mood-canvas); color: var(--mood-text); }
+.book-wrap { width: min(100% - 40px, 1200px); margin-inline: auto; }
+.book-bar, .book-actions { display: flex; align-items: center; gap: 12px 22px; }
+.book-bar { justify-content: space-between; flex-wrap: wrap; padding-block: 12px; border-bottom: 1px solid var(--mood-border); }
+.book-actions { flex-wrap: wrap; }
+.book-actions a, .book-theme, .book-close a { min-height: 44px; display: inline-flex; align-items: center; }
+.open-book a:not(.book-primary) { color: var(--book-accent); text-decoration: underline; text-underline-offset: 0.25em; }
+.book-theme { cursor: pointer; color: var(--mood-text); }
+.book-spread, .book-demo, .book-history { display: grid; gap: 24px; align-items: start; padding-block: clamp(38px, 7vw, 105px); border-bottom: 1px solid var(--mood-border); }
+.book-spread { align-items: stretch; }
+.open-book h1, .open-book h2, .open-book h3 { font-family: var(--book-serif); font-weight: 500; line-height: 1.04; text-wrap: balance; }
+.open-book h1 { font-size: clamp(2.75rem, 5.5vw, 5.6rem); max-width: 13ch; letter-spacing: -0.045em; }
+.open-book h2 { font-size: clamp(2rem, 4vw, 3.6rem); letter-spacing: -0.035em; }
+.open-book h3 { font-size: 1.65rem; }
+.open-book h1 + p, .open-book h2 + p, .open-book h3 + p { margin-top: 0.85rem; }
+.book-intro > p, .book-demo p, .book-history p, .book-close p { color: var(--mood-text-muted); max-width: 50ch; }
+.book-intro > p { font-size: clamp(1.125rem, 2vw, 1.45rem); max-width: 28ch; }
+.book-start { margin-top: 22px; }
+.book-primary { display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; min-height: 48px; background: var(--mood-action); color: var(--mood-action-text); font-weight: 650; border-radius: 5px; }
+.book-primary:disabled { background: var(--mood-surface-muted); color: var(--mood-text-muted); cursor: default; }
+.book-primary:not(:disabled):hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.book-paper { min-width: 0; background: var(--mood-surface); border: 1px solid var(--mood-border); padding: clamp(18px, 4vw, 48px); }
+.book-cover-entry { border-start-start-radius: 2px; border-end-start-radius: 2px; border-inline-start: 3px double var(--mood-border); }
+.book-meta { color: var(--book-accent); font-size: 0.78rem; letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; margin-bottom: 18px; }
+.book-cover-entry .book-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; border-bottom: 1px solid var(--mood-border); padding-bottom: 14px; }
+.book-cover-entry .book-meta span, .book-date { color: var(--mood-text-muted); }
+.book-cover-entry .book-date { margin-top: clamp(20px, 6vw, 90px); }
+.book-date { font-size: 0.875rem; margin-bottom: 7px; }
+.book-form legend { font-weight: 650; margin-bottom: 10px; }
+.book-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.book-options label { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 1px solid var(--mood-border); padding: 8px; cursor: pointer; border-radius: 5px; }
+.book-options label:has(:checked) { border-color: var(--book-accent); background: var(--mood-surface-muted); }
+.book-options input { accent-color: var(--book-accent); flex: none; }
+.book-confirmation { min-height: 1.5em; margin-top: 10px; }
+.book-entries { padding-block: 0; list-style: none; }
+.book-entries li { padding-block: 22px; }
+.book-entries li + li { border-top: 1px solid var(--mood-border); }
+.book-arrival h3 { color: var(--book-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .book-arrival { animation: book-arrival 220ms ease-out both; }
+  @keyframes book-arrival { from { opacity: 0; transform: translateY(-8px); } }
+}
+.book-close { display: grid; justify-items: start; gap: 10px; padding-block: clamp(38px, 7vw, 100px); }
+.book-footer { border-top: 1px solid var(--mood-border); border-bottom: 0; }
+@media (min-width: 760px) {
+  .book-spread { grid-template-columns: 1fr 0.86fr; gap: clamp(36px, 7vw, 100px); }
+  .book-demo, .book-history { grid-template-columns: 0.8fr 1fr; gap: clamp(32px, 7vw, 100px); }
+}
+@media (max-width: 759px) {
+  .book-intro { grid-area: intro; }
+  .book-cover-entry { display: none; }
+  .book-start { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .book-options label { font-size: 0.9375rem; }
+}
+
+/* The signed-in pages share a reading width, ruled sections and quiet controls. */
+.App > :not(.open-book) h1,
+.diary-page h2,
+.diary-page h3 {
+  font-family: var(--book-serif);
+  letter-spacing: -0.02em;
+}
+.auth-book {
+  width: min(100% - 32px, 600px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vw, 68px);
+}
+.auth-book h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); font-weight: 500; line-height: 1.04; }
+.auth-heading { text-align: start; border-bottom: 1px solid var(--mood-border); margin-bottom: 24px; padding-bottom: 18px; }
+.diary-page {
+  box-sizing: border-box;
+  width: min(100% - 32px, 1080px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vw, 55px) 90px;
+}
+.diary-flow, .diary-settings, .diary-profile { max-width: 780px; }
+.diary-opening { border-bottom: 1px solid var(--mood-border); padding-bottom: 22px; margin-bottom: 24px; }
+.diary-opening > h2 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1.04; font-weight: 500; }
+
+.diary-preview, .diary-entry-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.diary-preview > a, .diary-entry-list > div {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mood-border);
+  box-shadow: none;
+  min-width: 0;
+}
+.diary-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-end: 24px; border-block: 1px solid var(--mood-border); }
+.diary-summary > div { min-width: 0; border: 0; border-radius: 0; box-shadow: none; }
+.diary-settings > div > div:has(h2, h3) { box-shadow: none; }
+.App .mood-header, .App .mobile-bottom-nav { background: var(--mood-surface); border-color: var(--mood-border); backdrop-filter: none; }
+.App .card { box-shadow: none; border-radius: 5px; }
+.App .btn-primary { box-shadow: none; border-radius: 5px; }
+.App :is(button, a, div, span)[class*='bg-gradient-'][class*='purple']:not(.text-transparent) {
+  background: var(--book-accent);
+  color: var(--mood-action-text);
+}
+.App :is(div, span)[class*='bg-gradient-'].text-transparent { background: none; color: var(--book-accent); }
+.App .text-gradient { background: none; color: var(--book-accent); }
+.dark .diary-page .bg-gray-800, .dark .diary-page .bg-gray-700 { background-color: var(--mood-surface); }
+.diary-page input[type=time] { width: 100%; min-width: 0; box-sizing: border-box; }
+.diary-page :is(input, textarea, select) { min-width: 0; }
+@media (min-width: 768px) {
+  .diary-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.auth-book .backdrop-blur-lg { backdrop-filter: none; border-radius: 4px; box-shadow: none; background: var(--mood-surface); }
+.auth-book > div { padding-inline: 0; }
+.diary-empty { padding-block: 32px; border-block: 1px solid var(--mood-border); }
+.diary-mood-choices { display: grid; gap: 8px; margin-block-end: 24px; }
+.diary-mood-choice { display: flex; align-items: center; min-width: 0; gap: 8px; min-height: 48px; padding: 8px 10px; border: 1px solid var(--mood-border); border-radius: 5px; text-align: start; }
+.diary-mood-choice-selected { background: var(--mood-surface-muted); border-color: var(--book-accent); }
+.diary-flow > div[class*='p-8'] { padding: clamp(14px, 4vw, 32px); box-shadow: none; }
+.diary-settings-index > :is(.card, section) { margin: 0; border: 0; border-bottom: 1px solid var(--mood-border); border-radius: 0; background: transparent; padding-inline: 0; }
+.diary-profile > div { border-radius: 4px; box-shadow: none; }
+.diary-profile-fields { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.diary-profile-fields > div { min-width: 0; }
+.App :is(.diary-page, .auth-book) :is(a, button, input, textarea, select) { transition-duration: 0s; }
+.App :is(.diary-page, .auth-book) :is(a, button)[class*='scale-'] { scale: none; transform: none; }
+.App :is(button, a)[class*='bg-purple-'][class*='text-white'] { background: var(--mood-action); color: var(--mood-action-text); }
+@media (min-width: 600px) {
+  .diary-mood-choices, .diary-profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.diary-daily-phrase { margin-top: 18px; max-width: 56ch; border-inline-start: 1px solid var(--mood-border); padding-inline-start: 12px; color: var(--mood-text-muted); font-family: var(--book-serif); font-size: 1.125rem; line-height: 1.4; }
+.diary-daily-label { font: 650 0.75rem/1.4 system-ui, sans-serif; color: var(--book-accent); margin-bottom: 3px; }
+.open-book .book-bar .book-brand { text-decoration: none; }
+.open-book .book-brand .logo-copy span:first-child { color: var(--book-accent); }
+@media (max-width: 759px) {
+  .book-bar { column-gap: 10px; }
+  .book-bar .book-actions { font-size: 0.875rem; gap: 10px; }
+  .book-spread { padding-block: 36px; }
+  .book-intro { grid-area: auto; }
+}
+.diary-document { max-width: 740px; overflow-wrap: anywhere; }
+.diary-document h1 { font-size: clamp(2.15rem, 6vw, 3.65rem); font-weight: 500; }
+.diary-document section { padding-block: 4px 20px; }
+.diary-document section + section { border-top: 1px solid var(--mood-border); padding-top: 18px; }
+.diary-document h2 { font-size: clamp(1.5rem, 4vw, 2.15rem); line-height: 1.15; }
+.editorial-status { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.editorial-status > p { color: var(--mood-text-muted); }
+.editorial-status h1 { font-family: var(--book-serif); }
+
+.diary-register { margin-top: 16px; min-height: 48px; }
+.diary-link { color: var(--book-accent); text-decoration: underline; text-underline-offset: 0.25em; display: inline-flex; align-items: center; min-height: 44px; }
+.diary-opening > .diary-link { margin-top: 8px; }
+.diary-recent { margin-bottom: 28px; }
+.diary-recent-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.diary-recent-heading h3 { font-size: 1.55rem; }
+.diary-preview > a { background: transparent; padding-inline: 0; }
+.diary-home-summary { margin-block: 16px 28px; border-block: 1px solid var(--mood-border); display: grid; }
+.diary-home-summary > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; }
+.diary-home-summary dt { color: var(--mood-text-muted); font-size: 0.875rem; }
+.diary-home-summary dd { font-family: var(--book-serif); font-size: 1.5rem; }
+@media (max-width: 599px) { .diary-home-summary > div + div { border-top: 1px solid var(--mood-border); } }
+@media (min-width: 600px) {
+  .diary-home-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .diary-home-summary > div { flex-direction: column; gap: 4px; padding-block: 13px; }
+}

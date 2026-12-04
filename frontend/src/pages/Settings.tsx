@@ -267,8 +267,8 @@ const Settings: React.FC = () => {
     <div className='min-h-screen mood-canvas'>
       <Header title='Configuración' subtitle='Gestiona tu perfil y preferencias' backTo='/dashboard' />
 
-      <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
-        <div className='space-y-8'>
+      <div className='diary-page diary-settings'>
+        <div className='diary-settings-index'>
           <section id='recordatorio-diario' aria-labelledby='recordatorio-titulo' className='card scroll-mt-24 space-y-3' ref={(section) => {
             if (section && hash === '#recordatorio-diario') section.scrollIntoView({ block: 'start' });
           }}>

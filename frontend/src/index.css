@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './pagina-abierta.css';
 @config '../tailwind.config.js';
 
 /* Custom styles */
@@ -74,7 +75,7 @@
 }
 
 :focus-visible {
-  outline: 2px solid var(--mood-magenta);
+  outline: 2px solid var(--book-accent);
   outline-offset: 3px;
 }
 
@@ -353,13 +354,6 @@
 input, textarea, select { max-width: 100%; }
 @media (max-width: 767px) {
   input, textarea, select { font-size: 16px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes mood-enter {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  main { animation: mood-enter 180ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }

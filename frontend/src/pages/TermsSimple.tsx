@@ -52,7 +52,7 @@ const TermsSimple: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-6 py-12">
+      <main className="diary-page diary-document">
         <div className="mb-8">
           <Link
             to="/"
@@ -65,7 +65,7 @@ const TermsSimple: React.FC = () => {
           </Link>
         </div>
 
-        <div className="text-center mb-12">
+        <div className="auth-heading">
           <h1 className={`text-5xl font-black mb-6 transition-colors duration-500 ${
             isDarkMode ? 'text-white' : 'text-gray-900'
           }`}>

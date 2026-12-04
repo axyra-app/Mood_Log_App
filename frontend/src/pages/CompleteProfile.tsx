@@ -89,15 +89,15 @@ const CompleteProfile: React.FC = () => {
 
   return (
     <div className={`min-h-screen transition-colors duration-500 mood-canvas`}>
-      <div className='min-h-screen flex items-center justify-center p-4'>
-        <div className='w-full max-w-md'>
+      <main className='auth-book'>
+        <div className='w-full'>
           <div
             className={`backdrop-blur-lg rounded-2xl shadow-2xl border transition-all duration-500 ${
               isDarkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'
             }`}
           >
             <div className='p-8'>
-              <div className='text-center mb-8'>
+              <div className='auth-heading'>
                 <button
                   onClick={toggleDarkMode}
                   className={`mb-4 p-2 rounded-full transition-colors duration-300 ${
@@ -112,13 +112,13 @@ const CompleteProfile: React.FC = () => {
                 <div className='flex justify-center mb-4'>
                   <Logo size='lg' />
                 </div>
-                <h2
+                <h1
                   className={`text-2xl font-bold transition-colors duration-500 ${
                     isDarkMode ? 'text-white' : 'text-gray-900'
                   }`}
                 >
                   Completa tu perfil
-                </h2>
+                </h1>
                 <p
                   className={`text-sm mt-2 transition-colors duration-500 ${
                     isDarkMode ? 'text-gray-300' : 'text-gray-600'
@@ -196,7 +196,7 @@ const CompleteProfile: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

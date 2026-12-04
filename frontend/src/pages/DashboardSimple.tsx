@@ -1,6 +1,7 @@
-import { BarChart3, BookOpen, Calendar, Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import DailyPhrase from '../components/DailyPhrase';
 import LateralSidebar from '../components/LateralSidebar';
 import Logo from '../components/Logo';
 import MoodHistoryPanel from '../components/MoodHistoryPanel';
@@ -46,23 +47,17 @@ const DashboardSimple: React.FC = () => {
 
   if (!isLoaded) {
     return (
-      <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-400 via-pink-500 to-red-500'>
-        <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-white'></div>
-      </div>
+      <main className='editorial-status mood-canvas' role='status'>
+        <p>Abriendo tu diario…</p>
+      </main>
     );
   }
 
   return (
-    <div
-      className={`min-h-screen transition-colors duration-500 ${
-        isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'
-      }`}
-    >
+    <div className='min-h-screen mood-canvas'>
       {/* Header */}
       <header
-        className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-lg border-b ${
-          isDarkMode ? 'border-gray-700' : 'border-gray-200'
-        } sticky top-0 z-40 safe-area-top`}
+        className='mood-header border-b sticky top-0 z-40 safe-area-top'
       >
         <div className='max-w-7xl mx-auto mobile-padding'>
           <div className='flex justify-between items-center py-3 sm:py-4'>
@@ -123,7 +118,7 @@ const DashboardSimple: React.FC = () => {
       {/* Menú desktop (solo visible en pantallas grandes) - REMOVIDO */}
 
       {/* Main Content */}
-      <main className='max-w-7xl mx-auto mobile-padding py-4 sm:py-6 lg:py-8'>
+      <main className='diary-page diary-home'>
         {moodError && (
           <div className='mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'>
             No se pudieron actualizar tus registros de ánimo: {moodError}
@@ -131,68 +126,32 @@ const DashboardSimple: React.FC = () => {
         )}
 
         {/* Welcome Section */}
-        <div className='mb-6 sm:mb-8'>
+        <section className='diary-opening'>
           <h2 className={`mobile-heading font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-            ¡Hola, {user?.displayName || user?.email?.split('@')[0] || 'Usuario'}! 👋
+            ¿Cómo te sentiste hoy?
           </h2>
           <p className={`mobile-text ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-            ¿Cómo va tu día? Tómate un momento para registrar cómo te sientes.
+            Puedes guardar cómo te sientes ahora y volver a este momento después.
           </p>
-        </div>
 
-        {empty ? (
-          <section className='card max-w-lg space-y-3'>
-            <h2 className='text-lg font-semibold'>Tu primer registro</h2>
-            <p className='text-sm text-[var(--mood-text-muted)]'>Elige cómo te sientes hoy. Con el tiempo, aquí podrás ver tu historial.</p>
-            <button type='button' className='btn-primary w-full sm:w-auto' onClick={() => navigate('/mood-flow')}>Registrar mi ánimo</button>
-          </section>
-        ) : (
-        <div className='mb-6 flex flex-wrap items-center gap-3'>
-          <button type='button' className='btn-primary' onClick={() => navigate('/mood-flow')}>Registrar mi ánimo</button>
-          <button type='button' className='min-h-11 rounded-xl border border-[var(--mood-border)] px-4 text-sm font-semibold' onClick={() => navigate('/settings#recordatorio-diario')}>
-            Configurar recordatorio
+          <button type='button' className='btn-primary diary-register' onClick={() => navigate('/mood-flow')}>
+            Registrar mi ánimo
           </button>
-        </div>
-
-        )}
+          <DailyPhrase />
+          {!empty && (
+            <Link to='/settings#recordatorio-diario' className='diary-link'>Configurar recordatorio</Link>
+          )}
+        </section>
         {!hasMood && !hasJournal && (moodLoading || journalLoading) && <p role='status' className='text-sm'>Cargando tus registros…</p>}
 
         {(hasJournal || journalError) && (
-        /* Entradas del diario */
-        <div
-          className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl shadow-lg border ${
-            isDarkMode ? 'border-gray-700' : 'border-gray-200'
-          } mb-8`}
-        >
-          <div className='mobile-card border-b border-gray-200 dark:border-gray-700'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center space-x-3'>
-                <div className='w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-lg flex items-center justify-center'>
-                  <BookOpen className='w-6 h-6 text-white' />
-                </div>
-                <div>
-                  <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                    Mi Diario Personal
-                  </h3>
-                  <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                    Reflexiona sobre tu día y documenta tus pensamientos
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => navigate('/journal')}
-                className={`mobile-button rounded-lg font-medium transition-colors ${
-                  isDarkMode
-                    ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                    : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
-                }`}
-              >
-                Escribir Entrada
-              </button>
-            </div>
+        <section className='diary-recent' aria-labelledby='recent-entries'>
+          <div className='diary-recent-heading'>
+            <h3 id='recent-entries'>Entradas recientes</h3>
+            <Link to='/journal' className='diary-link'>Abrir diario</Link>
           </div>
 
-          <div className='mobile-card'>
+          <div>
             {journalError ? (
               <div className='py-6 text-center'>
                 <p className={`${isDarkMode ? 'text-red-300' : 'text-red-700'}`}>No se pudo cargar el diario.</p>
@@ -217,16 +176,16 @@ const DashboardSimple: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className='mobile-grid'>
+              <div className='diary-preview'>
                 {journalEntries.slice(0, 6).map((entry: any, index: number) => (
-                  <div
+                  <Link
+                    to='/journal'
                     key={entry.id || index}
                     className={`p-4 rounded-lg border cursor-pointer hover:shadow-md transition-all duration-200 ${
                       isDarkMode
                         ? 'bg-gray-700 border-gray-600 hover:bg-gray-600'
                         : 'bg-white border-gray-200 hover:bg-gray-50'
                     }`}
-                    onClick={() => navigate('/journal')}
                   >
                     <div className='flex items-start justify-between mb-2'>
                       <h4 className={`font-semibold text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'} truncate`}>
@@ -266,7 +225,7 @@ const DashboardSimple: React.FC = () => {
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
 
                 {journalEntries.length > 6 && (
@@ -284,76 +243,16 @@ const DashboardSimple: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
-
+        </section>
         )}
         {hasMood && (
         <>
         {/* Stats Cards */}
-        <div className='mobile-grid mb-8'>
-          <div
-            className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} mobile-card rounded-xl shadow-lg border ${
-              isDarkMode ? 'border-gray-700' : 'border-gray-200'
-            }`}
-          >
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Registros esta semana
-                </p>
-                <p className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {moodLoading ? '...' : weeklyLogs.length}
-                </p>
-              </div>
-              <BarChart3 className={`w-8 h-8 ${isDarkMode ? 'text-purple-400' : 'text-purple-500'}`} />
-            </div>
-          </div>
-
-          <div
-            className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} mobile-card rounded-xl shadow-lg border ${
-              isDarkMode ? 'border-gray-700' : 'border-gray-200'
-            }`}
-          >
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Estado de ánimo promedio
-                </p>
-                <p className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {moodLoading ? '...' : averageMood ? averageMood.toFixed(1) : '-'}
-                </p>
-              </div>
-              <div className='w-8 h-8 flex items-center justify-center'>
-                <div
-                  className={`w-6 h-6 rounded-full ${
-                    isDarkMode ? 'bg-purple-500' : 'bg-purple-100'
-                  } flex items-center justify-center`}
-                >
-                  <span className={`text-sm ${isDarkMode ? 'text-white' : 'text-purple-600'}`}>📊</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} mobile-card rounded-xl shadow-lg border ${
-              isDarkMode ? 'border-gray-700' : 'border-gray-200'
-            }`}
-          >
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Días consecutivos
-                </p>
-                <p className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {moodLoading ? '...' : streak}
-                </p>
-              </div>
-              <Calendar className={`w-8 h-8 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`} />
-            </div>
-          </div>
-        </div>
-
+        <dl className='diary-home-summary' aria-label='Resumen de tus registros'>
+          <div><dt>Registros esta semana</dt><dd>{moodLoading ? '…' : weeklyLogs.length}</dd></div>
+          <div><dt>Estado de ánimo promedio</dt><dd>{moodLoading ? '…' : averageMood ? averageMood.toFixed(1) : '—'}</dd></div>
+          <div><dt>Días consecutivos</dt><dd>{moodLoading ? '…' : streak}</dd></div>
+        </dl>
 
         {/* Recent Mood Logs */}
         <div

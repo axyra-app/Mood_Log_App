@@ -304,7 +304,7 @@ const Statistics: React.FC = () => {
         }
       />
 
-      <main className='mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8'>
+      <main className='diary-page diary-trends'>
         {error && (
           <div className='mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'>
             No se pudieron cargar todos tus registros: {error}
@@ -324,12 +324,12 @@ const Statistics: React.FC = () => {
         </div>
 
         {/* Métricas Principales */}
-        <div className='mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:mb-8 lg:grid-cols-4'>
+        <div className='diary-summary'>
           <div className='rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-5'>
             <div className='flex items-center justify-between'>
               <div>
                 <p className='text-sm font-medium text-gray-600 dark:text-gray-300'>Estado de Ánimo Promedio</p>
-                <p className='text-3xl font-bold text-gray-900 dark:text-white'>{periodStats.averageMood.toFixed(1)}</p>
+                <p className='text-3xl font-bold text-gray-900 dark:text-white'>{periodStats.totalMoodLogs ? periodStats.averageMood.toFixed(1) : '—'}</p>
                 <p className={`text-sm font-medium ${periodStats.totalMoodLogs ? moodLevel.color : 'text-gray-500'}`}>
                   {periodStats.totalMoodLogs ? `${moodLevel.icon} ${moodLevel.level}` : 'Sin registros'}
                 </p>

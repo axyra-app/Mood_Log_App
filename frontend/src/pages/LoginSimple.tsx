@@ -136,24 +136,24 @@ const LoginSimple: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className='flex min-h-[calc(100vh-80px)]'>
+      <main className='auth-book'>
         {/* Centered Form */}
         <div className='flex-1 flex items-center justify-center mobile-padding'>
           <div className='w-full max-w-md sm:max-w-lg md:max-w-xl'>
-            <div className='text-center mb-6 sm:mb-8'>
+            <div className='auth-heading'>
               <h1
                 className={`mobile-heading sm:text-3xl lg:text-4xl font-black mb-3 sm:mb-4 transition-colors duration-500 ${
                   isDarkMode ? 'text-white' : 'text-gray-900'
                 }`}
               >
-                INICIAR SESIÓN
+                Vuelve a tu diario
               </h1>
               <p
                 className={`mobile-text transition-colors duration-500 ${
                   isDarkMode ? 'text-gray-400' : 'text-gray-600'
                 }`}
               >
-                Accede a tu cuenta y comienza tu transformación
+                Inicia sesión para continuar donde quedaste.
               </p>
 
               {/* Notificación si ya está autenticado */}

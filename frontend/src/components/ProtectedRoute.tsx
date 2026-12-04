@@ -10,12 +10,9 @@ interface ProtectedRouteProps {
 }
 
 const LoadingState: React.FC = () => (
-  <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-400 via-pink-500 to-red-500'>
-    <div className='bg-white/10 backdrop-blur-lg rounded-2xl p-8 shadow-2xl border border-white/20 text-center'>
-      <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4'></div>
-      <p className='text-white text-lg font-semibold'>Verificando acceso...</p>
-    </div>
-  </div>
+  <main className='editorial-status mood-canvas' role='status'>
+    <p>Verificando acceso…</p>
+  </main>
 );
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowIncompleteProfile = false }) => {
@@ -62,8 +59,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowIncomple
   if (decision === 'legal-acceptance') return <Navigate to='/legal-acceptance' replace />;
   if (decision === 'acceptance-error') {
     return (
-      <div className='min-h-screen flex items-center justify-center bg-gray-50 px-6'>
-        <div role='alert' className='max-w-md rounded-2xl bg-white p-8 text-center shadow-lg'>
+      <div className='editorial-status mood-canvas'>
+        <div role='alert' className='book-paper max-w-md'>
           <h1 className='mb-3 text-xl font-bold text-gray-900'>No se pudo verificar tu aceptación</h1>
           <p className='mb-5 text-gray-600'>No abriremos tus registros hasta comprobar la versión vigente.</p>
           <button

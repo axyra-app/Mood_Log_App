@@ -156,13 +156,13 @@ const Journal: React.FC = () => {
     <div className={`min-h-screen mood-canvas`}>
       <Header
         title='Mi Diario'
-        subtitle='Reflexiona sobre tus pensamientos y emociones'
+        subtitle='Lo que elegiste recordar'
         backTo='/dashboard'
-        backLabel='Volver al tablero'
+        backLabel='Volver al inicio'
       />
 
       {/* Contenido Principal */}
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 sm:py-8'>
+      <div className='diary-page diary-journal'>
         {sensitiveConsentStatus !== 'allowed' && (
           <div className='mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30'>
             <p className='text-sm leading-6 text-amber-950 dark:text-amber-100'>
@@ -269,15 +269,14 @@ const Journal: React.FC = () => {
         )}
 
         {!error && filteredEntries.length === 0 ? (
-          <div className='text-center py-12'>
-            <div className='text-6xl mb-4'>📝</div>
+          <section className='diary-empty'>
             <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-2`}>
               {searchTerm ? 'No se encontraron entradas' : 'Tu diario está vacío'}
             </h3>
             <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'} mb-6`}>
               {searchTerm
                 ? 'Intenta con otros términos de búsqueda'
-                : 'Comienza escribiendo tu primera entrada para reflexionar sobre tu día'}
+                : 'Cuando escribas tu primera entrada, podrás volver a leerla aquí.'}
             </p>
             {!searchTerm && (
               <button
@@ -287,9 +286,9 @@ const Journal: React.FC = () => {
                 Crear Primera Entrada
               </button>
             )}
-          </div>
+          </section>
         ) : !error ? (
-          <div className='grid gap-4 sm:gap-6'>
+          <div className='diary-entry-list'>
             {filteredEntries.map((entry) => (
               <div
                 key={entry.id}

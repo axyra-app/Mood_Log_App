@@ -70,39 +70,38 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-500 to-red-500 flex items-center justify-center p-4">
-          <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 shadow-2xl border border-white/20 text-center max-w-md w-full">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold text-white mb-4">Algo salió mal</h1>
-            <p className="text-white/80 mb-6">
+        <div className="editorial-status mood-canvas">
+          <div className="book-paper max-w-md w-full">
+            <h1 className="text-2xl font-bold mb-4">Algo salió mal</h1>
+            <p className="mb-6">
               La aplicación encontró un error inesperado. Por favor, recarga la página.
             </p>
             <div className="space-y-3">
               <button
                 onClick={() => this.setState({ hasError: false, error: undefined })}
-                className="w-full bg-white text-purple-600 font-semibold py-3 px-6 rounded-xl hover:bg-white/90 transition-all duration-200"
+                className="w-full book-primary"
               >
                 Reintentar
               </button>
               <button
                 onClick={() => window.location.reload()}
-                className="w-full bg-white/20 text-white font-semibold py-3 px-6 rounded-xl hover:bg-white/30 transition-all duration-200"
+                className="w-full min-h-11 underline"
               >
                 Recargar página
               </button>
               <button
                 onClick={() => window.location.href = '/'}
-                className="w-full bg-white/20 text-white font-semibold py-3 px-6 rounded-xl hover:bg-white/30 transition-all duration-200"
+                className="w-full min-h-11 underline"
               >
                 Ir al inicio
               </button>
             </div>
             {import.meta.env.DEV && this.state.error && (
               <details className="mt-6 text-left">
-                <summary className="text-white/60 cursor-pointer text-sm">
+                <summary className="text-[var(--mood-text-muted)] cursor-pointer text-sm">
                   Detalles del error (solo en desarrollo)
                 </summary>
-                <pre className="text-xs text-white/60 mt-2 p-2 bg-black/20 rounded overflow-auto">
+                <pre className="text-xs text-[var(--mood-text-muted)] mt-2 p-2 bg-black/20 rounded overflow-auto">
                   {this.state.error.toString()}
                 </pre>
               </details>

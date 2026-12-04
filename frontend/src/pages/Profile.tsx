@@ -122,7 +122,7 @@ const Profile: React.FC = () => {
           title="Mi Perfil"
           subtitle="Gestiona tu información personal"
           backTo="/dashboard"
-          backLabel="Volver al Dashboard"
+          backLabel="Volver al inicio"
         />
         <main className="mx-auto max-w-xl px-4 py-16 text-center">
           <p role="alert" className={`mb-5 ${isDarkMode ? 'text-gray-200' : 'text-gray-700'}`}>
@@ -149,7 +149,7 @@ const Profile: React.FC = () => {
         backLabel="Volver al Dashboard"
       />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="diary-page diary-profile">
 
         <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl shadow-lg border p-6`}>
           <aside
@@ -213,7 +213,7 @@ const Profile: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="diary-profile-fields">
             {/* Nombre */}
             <div>
               <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>

@@ -23,7 +23,8 @@
     "test:config": "node --test tests/config/*.test.mjs",
     "test:unit": "node --experimental-strip-types --test tests/moodMetrics.test.mjs tests/analytics.test.mjs tests/healthContext.test.mjs tests/protectedRouteDecision.test.mjs tests/adultEligibility.test.mjs",
     "verify:pwa": "node scripts/verifyPwaBuild.mjs",
-    "vercel-build": "npm run build"
+    "vercel-build": "npm run build",
+    "test:design": "playwright test --config playwright.design.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -48,6 +49,7 @@
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^18.0.28",
     "@types/react-dom": "^18.0.11",

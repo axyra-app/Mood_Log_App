@@ -102,9 +102,7 @@ const MoodFlowSimple: React.FC = () => {
   };
 
   const handleFeelingsSubmit = () => {
-    if (feelings.trim()) {
-      setStep(3);
-    }
+    setStep(3);
   };
 
   const handleAdditionalDetailsSubmit = () => {
@@ -112,7 +110,7 @@ const MoodFlowSimple: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    if (!currentMood || !feelings.trim()) return;
+    if (!currentMood) return;
 
     setLoading(true);
     try {
@@ -316,7 +314,7 @@ const MoodFlowSimple: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <main className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+      <main className='diary-page diary-flow'>
         {/* Step 1: Mood Selection */}
         {step === 1 && (
           <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-xl p-8 border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>
@@ -332,24 +330,25 @@ const MoodFlowSimple: React.FC = () => {
               </p>
             </div>
             
-            <div className='grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-3 sm:gap-4 mb-8'>
+            <div className='diary-mood-choices' role='group' aria-label='Estados de ánimo'>
               {moodEmojis.map((emoji, index) => (
                 <button
                   key={index}
+                  aria-pressed={currentMood === index + 1}
                   onClick={() => handleMoodSelect(index + 1)}
-                  className={`p-3 sm:p-4 lg:p-5 rounded-xl border-2 transition-all duration-200 hover:scale-105 hover:shadow-lg flex flex-col items-center justify-center min-h-[100px] ${
+                  className={`diary-mood-choice ${
                     currentMood === index + 1
-                      ? 'border-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 shadow-lg scale-105'
+                      ? 'diary-mood-choice-selected'
                       : isDarkMode
                       ? 'border-gray-600 hover:border-purple-400 hover:bg-gray-700 hover:shadow-md'
                       : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50 hover:shadow-md'
                   }`}
                 >
-                  <div className='text-2xl sm:text-3xl lg:text-4xl mb-1 sm:mb-2'>{emoji}</div>
-                  <div className={`text-[10px] sm:text-xs font-medium text-center leading-tight ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <div className='text-xl'>{emoji}</div>
+                  <div className={`text-sm font-medium leading-tight ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                     {moodLabels[index]}
                   </div>
-                  <div className={`text-[10px] sm:text-xs font-bold mt-1 ${isDarkMode ? 'text-purple-400' : 'text-purple-600'}`}>
+                  <div className={`ms-auto text-xs font-semibold ${isDarkMode ? 'text-purple-400' : 'text-purple-600'}`}>
                     {index + 1}/10
                   </div>
                 </button>
@@ -373,14 +372,15 @@ const MoodFlowSimple: React.FC = () => {
         {step === 2 && (
           <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl shadow-sm p-8`}>
             <h2 className={`text-2xl font-bold text-center ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-8`}>
-              Cuéntanos más sobre cómo te sientes
+              ¿Qué quieres recordar de este momento?
             </h2>
             <div className='space-y-6'>
               <div>
-                <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-2`}>
-                  Describe tus sentimientos y pensamientos
+                <label htmlFor='mood-note' className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-2`}>
+                  Una frase, si quieres
                 </label>
                 <textarea
+                  id='mood-note'
                   value={feelings}
                   onChange={(e) => setFeelings(e.target.value)}
                   maxLength={5000}
@@ -405,14 +405,7 @@ const MoodFlowSimple: React.FC = () => {
                 </button>
                 <button
                   onClick={handleFeelingsSubmit}
-                  disabled={!feelings.trim()}
-                  className={`px-6 py-3 rounded-lg font-medium ${
-                    feelings.trim()
-                      ? 'bg-purple-600 text-white hover:bg-purple-700'
-                      : isDarkMode
-                      ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
-                      : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                  }`}
+                  className='btn-primary'
                 >
                   Continuar →
                 </button>

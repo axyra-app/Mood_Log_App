@@ -1,5 +1,5 @@
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { AlertCircle, CheckCircle, Loader2, Mail, Moon, Shield, Sun, Zap } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Mail, Moon, Shield, Sun } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -107,7 +107,7 @@ const ForgotPassword: React.FC = () => {
           </header>
 
           {/* Success Content */}
-          <div className='container mx-auto px-6 py-16'>
+          <div className='auth-book'>
             <div className='max-w-2xl mx-auto text-center'>
               <div
                 className={`transition-all duration-500 ${
@@ -293,33 +293,27 @@ const ForgotPassword: React.FC = () => {
         </header>
 
         {/* Main Content */}
-        <div className='container mx-auto px-6 py-16'>
+        <div className='auth-book'>
           <div className='max-w-2xl mx-auto'>
             <div
               className={`transition-all duration-500 ${
                 isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
               }`}
             >
-              <div className='mb-8 text-center'>
-                <div className='w-24 h-24 rounded-3xl bg-gradient-to-r from-orange-500 to-red-600 flex items-center justify-center mx-auto mb-6'>
-                  <Zap className='w-12 h-12 text-white' />
-                </div>
+              <div className='auth-heading'>
                 <h1
                   className={`text-3xl sm:text-5xl md:text-6xl font-black mb-6 transition-colors duration-500 ${
                     isDarkMode ? 'text-white' : 'text-gray-900'
                   }`}
                 >
-                  RECUPERAR{' '}
-                  <span className='block bg-gradient-to-r from-orange-500 to-red-600 bg-clip-text text-transparent'>
-                    CONTRASEÑA
-                  </span>
+                  Restablece tu contraseña
                 </h1>
                 <p
                   className={`text-xl font-bold transition-colors duration-500 ${
                     isDarkMode ? 'text-gray-300' : 'text-gray-600'
                   }`}
                 >
-                  Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña
+                  Escribe el correo de tu cuenta para recibir un enlace de recuperación.
                 </p>
               </div>
 

@@ -40,7 +40,9 @@ test('Vercel config applies security headers to all routes', () => {
   assert.equal(headers.get('permissions-policy'), 'camera=(), geolocation=(), microphone=()');
   assert.match(headers.get('strict-transport-security') ?? '', /^max-age=31536000$/);
   assert.ok(headers.has('content-security-policy-report-only'));
-  assert.equal(headers.has('content-security-policy'), false, 'CSP must remain report-only until reviewed');
+  const enforcedCsp = (headers.get('content-security-policy') ?? '')
+    .split(';').map((directive) => directive.trim()).filter(Boolean).sort();
+  assert.deepEqual(enforcedCsp, ["base-uri 'self'", "frame-ancestors 'none'", "object-src 'none'"]);
 });
 
 test('Vercel installs exactly the dependency tree recorded in the lockfile', () => {

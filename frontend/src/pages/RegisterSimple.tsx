@@ -218,7 +218,7 @@ const RegisterSimple: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className='min-h-screen flex items-center justify-center mobile-padding'>
+      <main className='auth-book mobile-padding'>
         <div className='w-full max-w-2xl'>
           <div
             className={`backdrop-blur-lg rounded-2xl shadow-2xl border transition-all duration-500 ${
@@ -226,20 +226,20 @@ const RegisterSimple: React.FC = () => {
             }`}
           >
             <div className='mobile-card'>
-              <div className='text-center mb-8'>
+              <div className='auth-heading'>
                 <h1
                   className={`mobile-heading font-bold mb-2 transition-colors duration-500 ${
                     isDarkMode ? 'text-white' : 'text-gray-900'
                   }`}
                 >
-                  Crear Cuenta
+                  Empieza tu diario
                 </h1>
                 <p
                   className={`mobile-text transition-colors duration-500 ${
                     isDarkMode ? 'text-gray-300' : 'text-gray-600'
                   }`}
                 >
-                  Únete a nuestra comunidad de bienestar
+                  Crea tu cuenta para guardar y volver a tus entradas.
                 </p>
               </div>
 
