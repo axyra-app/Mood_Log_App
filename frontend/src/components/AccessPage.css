@@ -1,0 +1,131 @@
+.access-page {
+  min-height: 100dvh;
+  background: var(--mood-canvas);
+  color: var(--mood-text);
+  padding-inline: clamp(1rem, 4vw, 2.25rem);
+  padding-bottom: max(2.75rem, env(safe-area-inset-bottom));
+}
+.access-bar {
+  max-width: 75rem;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 4.75rem;
+  border-bottom: 1px solid var(--mood-border);
+}
+.access-brand, .access-theme, .access-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+}
+.access-brand {
+  color: var(--book-accent);
+  font: 600 1.45rem/1.2 var(--book-serif);
+  text-decoration: none;
+}
+.access-theme {
+  color: var(--mood-text-muted);
+  padding-inline: .5rem;
+  font-size: .875rem;
+}
+.access-paper {
+  max-width: 31rem;
+  margin: clamp(1.5rem, 5vw, 3.6rem) auto 0;
+  padding: clamp(1.125rem, 4vw, 2.5rem);
+  background: var(--mood-surface);
+  border: 1px solid var(--mood-border);
+  border-top: 2px solid var(--book-accent);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.access-paper--wide { max-width: 40rem; }
+.access-heading { margin-bottom: 1.5rem; }
+.access-chapter {
+  color: var(--book-accent);
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+.access-heading h1 {
+  font: 500 clamp(2.25rem, 6vw, 3.5rem)/1.03 var(--book-serif);
+  letter-spacing: -.035em;
+  color: var(--editorial-title, var(--mood-text));
+  margin-block: .45rem .6rem;
+}
+.access-heading p, .access-muted { color: var(--mood-text-muted); }
+.access-form, .access-content { display: grid; gap: 1rem; min-width: 0; }
+.access-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) {
+  .access-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.access-field { display: grid; gap: .35rem; min-width: 0; }
+.access-field label, label.access-field { font-size: .9rem; font-weight: 650; }
+.access-field input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 46px;
+  min-width: 0;
+  font-size: 1rem;
+  color: var(--mood-text);
+  background: var(--mood-surface);
+  border: 1px solid var(--editorial-control);
+  border-radius: 6px;
+  padding: .625rem .75rem;
+}
+.access-field input::placeholder { color: var(--mood-text-muted); }
+.access-password { position: relative; }
+.access-password input:not([type='checkbox']) { padding-right: 3rem; }
+.access-icon {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 44px;
+  min-width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--mood-text);
+}
+.access-primary, .access-secondary {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  width: 100%;
+  padding: .55rem .75rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  text-align: center;
+  text-decoration: none;
+  font-size: .94rem;
+  font-weight: 650;
+}
+.access-primary { background: var(--mood-action); color: var(--mood-action-text); }
+.access-secondary { border-color: var(--editorial-control); color: var(--mood-text); }
+.access-theme:hover, .access-icon:hover, .access-secondary:hover { background: var(--mood-surface-muted); }
+.access-primary:hover { filter: brightness(.92); }
+.access-page button:disabled { opacity: .62; cursor: not-allowed; }
+.access-link { color: var(--book-accent); text-decoration: underline; text-underline-offset: .24em; font-weight: 650; }
+.access-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .4rem;
+  margin-top: 1rem;
+  padding-top: .4rem;
+  border-top: 1px solid var(--mood-border);
+  color: var(--mood-text-muted);
+  font-size: .91rem;
+}
+.access-footer > .access-link:first-child { flex-basis: 100%; }
+.access-notice { padding: .75rem; border-inline-start: 2px solid var(--book-accent); background: var(--mood-surface-muted); }
+.access-error { color: var(--editorial-danger); font-size: .875rem; }
+.access-field input[aria-invalid='true'] { border-color: currentColor; }
+.access-choice { display: flex; min-height: 44px; align-items: center; gap: .6rem; font-size: .875rem; }
+.access-choice input[type='checkbox'] { flex: 0 0 24px; width: 24px; height: 24px; accent-color: var(--book-accent); }
+.access-choice label { padding-block: .3rem; }
+.access-page :is(a, button, input):focus-visible { outline: 2px solid var(--book-accent); outline-offset: 2px; }

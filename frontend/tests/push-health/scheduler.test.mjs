@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createPushReminderHandler, isFreshAppleCanarySubscription } from '../../api/push-reminders.ts';
+import { createPushReminderHandler, isFreshAppleCanarySubscription, isFreshCanarySubscription } from '../../api/push-reminders.ts';
 import { beginSchedulerRun, readSchedulerStatus } from '../../api/_lib/pushSchedulerHealth.ts';
 
 test('Apple pairing requires a fresh server-side registration and a supported Apple provider', () => {
@@ -14,6 +14,8 @@ test('Apple pairing requires a fresh server-side registration and a supported Ap
   assert.equal(isFreshAppleCanarySubscription(apple, undefined, 100, 400), false);
   assert.equal(isFreshAppleCanarySubscription(apple, 401, 100, 400), false);
   assert.equal(isFreshAppleCanarySubscription('https://fcm.googleapis.com/test', 300, 100, 400), false);
+  assert.equal(isFreshCanarySubscription('https://fcm.googleapis.com/test', 300, 100, 400, 'android'), true);
+  assert.equal(isFreshCanarySubscription(apple, 300, 100, 400, 'android'), false);
   assert.equal(isFreshAppleCanarySubscription('https://web.push.apple.com.example.test/test', 300, 100, 400), false);
 });
 
@@ -25,6 +27,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
   const schedulerSecret = randomUUID();
   const readSecret = randomUUID();
   const migrationSecret = randomUUID();
+  const dedicatedProbe = randomUUID();
   Object.assign(process.env, {
     PUSH_PUBLIC_KEY: 'test-public',
     PUSH_PRIVATE_KEY: 'test-private',
@@ -33,6 +36,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     PUSH_MIGRATION_SCHEDULER_SOURCE: 'cloudflare',
     PUSH_MIGRATION_SCHEDULER_SECRET: migrationSecret,
     PUSH_CLOUDFLARE_DISPATCH: '',
+    PUSH_CLOUDFLARE_PROBE_SHA256: createHash('sha256').update(dedicatedProbe).digest('hex'),
     PUSH_PILOT_PROJECT_ID: '',
     PUSH_PILOT_UID: '',
   });
@@ -66,6 +70,14 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal(await readSchedulerStatus(db, now.getTime()), 'unverified');
     await seed('example');
     assert.equal((await request('POST', '?probe=1', schedulerSecret, 'cloudflare')).status, 401);
+    assert.equal((await request('POST', '?probe=1', dedicatedProbe, 'cloudflare')).status, 200);
+    assert.equal((await request('GET', '?health=1', dedicatedProbe)).status, 401);
+    assert.equal((await request('POST', '?canary=1', dedicatedProbe, 'cloudflare')).status, 401);
+    assert.equal((await request('POST', '?probe=1', dedicatedProbe, 'github-actions')).status, 401);
+    process.env.PUSH_CLOUDFLARE_DISPATCH = 'true';
+    assert.equal((await request('POST', '', dedicatedProbe, 'cloudflare')).status, 401);
+    process.env.PUSH_CLOUDFLARE_DISPATCH = '';
+
     const probe = await request('POST', '?probe=1', migrationSecret, 'cloudflare');
     assert.equal((await probe.json()).outcome, 'probe-ok');
     assert.equal((await health()).probe.cloudflare.outcome, 'probe-ok');
@@ -105,8 +117,11 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal(runs.reduce((sum, run) => sum + run.unknown, 0), 1);
     assert.equal(runs.reduce((sum, run) => sum + run.expired, 0), 2);
     assert.deepEqual([...deliveries.values()], [1, 1, 1, 1]);
-    for (const id of ['expired-at-provider', 'expired-locally'])
-      assert.equal((await db.collection('dailyPushReminders').doc(id).get()).exists, false);
+    for (const id of ['expired-at-provider', 'expired-locally']) {
+      const record = (await db.collection('dailyPushReminders').doc(id).get()).data();
+      assert.equal(record?.subscription, undefined);
+      assert.equal(record?.devices, undefined);
+    }
     const report = await health();
     assert.deepEqual(Object.keys(report.dispatch).sort(), ['cloudflare', 'github-actions']);
     assert.ok(Object.values(report.dispatch).every(record => record.state === 'completed'));
