@@ -25,6 +25,8 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
   const { uid } = await auth.createUser({ email, password });
   const profile = db.collection('users').doc(uid);
   const reminder = db.collection('dailyPushReminders').doc(uid);
+  const pilotClaim = db.collection('pushPilotDispatches').doc('android-once');
+  assert.equal((await pilotClaim.get()).exists, false, 'Use a fresh isolated demo pilot project');
   const duplicate = db.collection('dailyPushReminders').doc('duplicate-' + randomUUID());
   const fakeSubscription = () => ({
     endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
@@ -47,8 +49,8 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     });
     assert.ok(signIn.ok);
     const { idToken } = await signIn.json();
-    const request = (method, token, body) => handle(new Request('http://127.0.0.1/api/push-reminders', {
-      method, headers: { Authorization: 'Bearer ' + token },
+    const request = (method, token, body, phoneLocked = false) => handle(new Request('http://127.0.0.1/api/push-reminders', {
+      method, headers: { Authorization: 'Bearer ' + token, ...(phoneLocked ? { 'x-mood-log-pilot': 'phone-locked' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     }));
     const dispatch = () => request('POST', process.env.PUSH_SCHEDULER_SECRET);
@@ -101,7 +103,25 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     delete process.env.PUSH_PRIVATE_KEY;
     assert.equal((await request('DELETE', idToken)).status, 200);
     assert.equal((await reminder.get()).exists, false);
+
+    process.env.PUSH_PRIVATE_KEY = 'test-private';
+    process.env.PUSH_PILOT_UID = uid;
+    process.env.PUSH_PILOT_PROJECT_ID = 'mood-log-app-01';
+    assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 503);
+    process.env.PUSH_PILOT_PROJECT_ID = 'demo-mood-log-local';
+    const pilotSubscription = fakeSubscription();
+    assert.equal((await request('PUT', idToken, { ...body, subscription: pilotSubscription, consent: true })).status, 200);
+    assert.equal((await dispatch()).status, 403);
+    assert.equal(deliveries.has(pilotSubscription.endpoint), false);
+    const pilotDispatch = () => request('POST', process.env.PUSH_SCHEDULER_SECRET, undefined, true);
+    const attempts = await Promise.all([pilotDispatch(), pilotDispatch()]);
+    assert.deepEqual(attempts.map(response => response.status).sort(), [200, 409]);
+    assert.equal(deliveries.get(pilotSubscription.endpoint), 1);
+    assert.equal((await request('DELETE', idToken)).status, 200);
+    assert.equal((await request('PUT', idToken, { ...body, subscription: replacement, consent: true })).status, 200);
+    assert.equal((await pilotDispatch()).status, 409);
+    assert.equal(deliveries.get(replacement.endpoint), 1);
   } finally {
-    await Promise.all([duplicate.delete(), reminder.delete(), profile.delete(), auth.deleteUser(uid)]);
+    await Promise.all([pilotClaim.delete(), duplicate.delete(), reminder.delete(), profile.delete(), auth.deleteUser(uid)]);
   }
 });

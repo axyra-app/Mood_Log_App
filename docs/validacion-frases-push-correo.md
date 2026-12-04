@@ -16,19 +16,28 @@ El programador existente llama a la API con un secreto independiente. Una transa
 2. Ejecuta `npm run test:design` para probar activar, guardar horario y desactivar mediante una suscripción de navegador simulada. El worker se registra en un origen loopback y recibe eventos sintéticos. Se comprueba su texto, etiqueta y ruta de apertura.
 3. En PowerShell, fija `$env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080'` y ejecuta `npm run test:push:local`. El test usa un perfil descartable y substituye el transporte. Verifica autorización, fecha, concurrencia, reemplazo de dispositivo, revocación y expiración. El puente genera claves efímeras y su ruta bloquea el despacho real.
 
-### Una sola entrega en el teléfono, después de autorización
+### Piloto Android de un solo intento
 
-1. Prepara un entorno HTTPS de pruebas separado con su propio proyecto Firebase, configuración de Auth para ese host, credenciales de Admin y un único perfil de prueba del dueño. Configura en variables del servidor `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY` y `PUSH_SCHEDULER_SECRET`, independientes de producción. Mantén apagado el workflow automático. Comprueba en Firestore de pruebas que la colección `dailyPushReminders` está vacía. Configura `PUSH_VAPID_SUBJECT` con el contacto HTTPS o mailto del operador de pruebas.
-2. Escoge un solo teléfono. En Android instala o abre la PWA desde Chrome. En iPhone con iOS 16.4 o superior, agrega la web a Inicio desde Safari y abre el ícono. Inicia sesión en la cuenta de prueba. En Ajustes, selecciona una hora próxima, confirma la activación y acepta el permiso del sistema. Verifica que solo hay una fila de recordatorio y que la zona y la hora coinciden con el teléfono.
-3. Cierra la PWA, bloquea la pantalla y espera a la hora elegida. Desde una terminal de confianza con el secreto de pruebas ya cargado en el entorno, haz **un solo POST** al endpoint del entorno aislado durante la ventana de 29 minutos. No uses el workflow apuntado a la URL pública. En PowerShell, con `MOODLOG_STAGING_ORIGIN` ya fijado a ese host de pruebas, el comando es:
+El inventario accesible de Firebase solo muestra `mood-log-app-01` para Mood Log. Es el proyecto que usa la app pública. Los servicios de prueba locales escuchan en `127.0.0.1`; no hay HTTPS confiable disponible en la LAN para el teléfono. Por ahora solo está activo el entorno local para emulador y capturador de correo.
+
+Cuando exista un host HTTPS privado de pruebas con Firebase aislado, sigue estos pasos:
+
+1. Conecta el host al proyecto Firebase de pruebas, autoriza su dominio en Auth y crea una cuenta ficticia. En el servidor de ese host, configura `FIREBASE_PROJECT_ID` y `PUSH_PILOT_PROJECT_ID` con el ID exacto de ese proyecto y `PUSH_PILOT_UID` con el UID de esa cuenta. Configura el Admin de pruebas, claves VAPID, contacto VAPID (`PUSH_VAPID_SUBJECT`) y un `PUSH_SCHEDULER_SECRET` exclusivo de pruebas, guardado en secretos del servidor. Mantén apagado el workflow y los crons. Ningún servicio de emulación debe ser público.
+2. Desde Chrome en el Android de Juano, abre el host HTTPS privado, instala la PWA y entra con la cuenta ficticia. En **Configuración → Recordatorio diario**, pulsa **Activar notificaciones**, acepta el permiso del sistema y espera «Recordatorio guardado para este dispositivo». La hora que pide la interfaz queda guardada, pero el disparo manual del piloto es inmediato cuando se autorice. Comprueba que la suscripción activa corresponde al UID de pruebas.
+3. Cierra la PWA, bloquea el teléfono y confirma ambas cosas antes de hacer el POST. Usa el secreto de pruebas que ya está cargado en el entorno de tu terminal y el origen exacto verificado:
 
    ```powershell
    $uri = [Uri]("$($env:MOODLOG_STAGING_ORIGIN.TrimEnd('/'))/api/push-reminders")
-   if ($uri.Scheme -ne 'https' -or $uri.Host -eq 'mood-log-app-main.vercel.app') { throw 'Usa solo el host de pruebas autorizado' }
-   Invoke-RestMethod -Method Post -Uri $uri -Headers @{ Authorization = "Bearer $env:PUSH_SCHEDULER_SECRET" }
+   if ($uri.Scheme -ne 'https' -or $uri.Host -eq 'mood-log-app-main.vercel.app') { throw 'Usa solo el host privado de pruebas autorizado' }
+   Invoke-RestMethod -Method Post -Uri $uri -Headers @{
+     Authorization = "Bearer $env:PUSH_SCHEDULER_SECRET"
+     'X-Mood-Log-Pilot' = 'phone-locked'
+   }
    ```
 
-4. Registra por separado la hora del POST, el contador `accepted`, la llegada a la pantalla bloqueada y la apertura de «Registrar mi ánimo» al tocar el aviso. Un `accepted: 1` acredita la aceptación por el servicio, no la recepción. Si no llega, conserva ese resultado y revisa permisos, foco y conectividad antes de autorizar otro envío. Desactiva el recordatorio y comprueba que la fila quedó sin suscripción. Si después se autoriza el segundo sistema operativo, repite con un nuevo escenario aislado.
+4. El backend solo lee el UID fijado para el piloto. Una reclamación transaccional fija un solo intento por proyecto, incluso si cambia la suscripción o falla el transporte. El POST normal del planificador queda rechazado en modo piloto. Registra la hora, el resultado `accepted`, la llegada a la pantalla bloqueada y la apertura de «Registrar mi ánimo». Un `accepted: 1` acredita aceptación por el servicio. La recepción se confirma en el teléfono. Si no llega o el POST falla tras reclamar el intento, conserva el resultado y solicita otra autorización antes de un nuevo piloto. Desactiva el recordatorio al terminar y comprueba que quedó sin suscripción.
+
+Para un futuro iPhone, Web Push requiere abrir la PWA desde un ícono agregado a Inicio en iOS 16.4 o superior.
 
 [Web Push en pantallas de inicio de iOS y iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
@@ -64,6 +73,6 @@ Para una prueba real autorizada, usa Firebase Authentication del proyecto de pru
 
 ## Dependencias y salida a producción
 
-`npm audit --omit=dev` reportó cuatro entradas de producción. Son `websocket-driver@0.7.5` crítica por Firebase Database y `dompurify@3.4.17` alta por jsPDF, más `react-router@7.18.4` y su dependiente `react-router-dom@7.18.4`, altas. Trátalas como condicionantes del despliegue. Resuelve las versiones en una revisión separada y repite las pruebas de rutas, exportación y PWA. La auditoría del árbol instalado no prueba alcanzabilidad en los flujos de la app.
+Antes del piloto, `npm audit --omit=dev` reportó cuatro entradas de producción. Son `websocket-driver@0.7.5` crítica por Firebase Database y `dompurify@3.4.17` alta por jsPDF, más `react-router@7.18.4` y su dependiente `react-router-dom@7.18.4`, altas. El piloto incorpora los cambios defensivos de versión y verifica el árbol de producción con el mismo comando. La auditoría completa aún incluye alertas del entorno de desarrollo. La auditoría del árbol instalado no prueba alcanzabilidad en los flujos de la app.
 
 [Aviso de WebSocket](https://github.com/advisories/GHSA-c4gv-fww2-jp3r) · [Avisos de DOMPurify](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) · [Aviso de React Router](https://github.com/advisories/GHSA-2rq8-3rm6-2w8f)

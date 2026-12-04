@@ -54,6 +54,15 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     const privateKey = process.env.PUSH_PRIVATE_KEY;
     const schedulerSecret = process.env.PUSH_SCHEDULER_SECRET;
     const configured = Boolean(publicKey && privateKey && schedulerSecret);
+    const pilotProject = process.env.PUSH_PILOT_PROJECT_ID;
+    const pilotUid = process.env.PUSH_PILOT_UID;
+    const pilotMode = Boolean(pilotProject || pilotUid);
+    const pilotConfirmed = request.headers.get('x-mood-log-pilot') === 'phone-locked';
+    const validPilot = Boolean(pilotUid && /^[a-zA-Z0-9_-]{1,128}$/.test(pilotUid)
+      && pilotProject && pilotProject !== 'mood-log-app-01'
+      && pilotProject === process.env.FIREBASE_PROJECT_ID);
+    if (pilotMode && !validPilot) return json({}, 503);
+    if (request.method === 'POST' && pilotMode !== pilotConfirmed) return json({}, 403);
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return json({}, 401);
     const supplied = Buffer.from(token);
@@ -71,8 +80,45 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
           return json({ error: 'Despacho de recordatorios no disponible.' }, 503);
         }
         const send = deliver ?? (await import('web-push')).sendNotification;
-        const batch = await reminders.get();
         const now = clock();
+        const dispatchOptions = {
+          TTL: 900, timeout: 4000,
+          vapidDetails: { subject: process.env.PUSH_VAPID_SUBJECT || 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
+        };
+        if (pilotUid && pilotProject) {
+          if (app.options.projectId !== pilotProject) return json({}, 503);
+          const ref = reminders.doc(pilotUid);
+          // One authorization per isolated pilot project, independent of date,
+          // subscription renewal, revocation or a process restart.
+          const claim = db.collection('pushPilotDispatches').doc('android-once');
+          const due = await db.runTransaction(async (tx) => {
+            if ((await tx.get(claim)).exists) return null;
+            const value = (await tx.get(ref)).data();
+            const profile = await tx.get(db.collection('users').doc(pilotUid));
+            const deletion = await tx.get(db.collection('accountDeletionRequests').doc(pilotUid));
+            if (!profile.exists || deletion.exists || !value?.revision || !validSubscription(value.subscription)
+              || (typeof value.expiresAt === 'number' && value.expiresAt <= now.getTime())) return null;
+            const matching = await tx.get(reminders.where('subscription.endpoint', '==', value.subscription.endpoint).limit(2));
+            if (matching.size !== 1) return null;
+            tx.create(claim, { attemptedAt: now });
+            return { subscription: value.subscription, revision: value.revision };
+          });
+          if (!due) return json({ error: 'Piloto ya reclamado o sin suscripción activa.' }, 409);
+          try {
+            await send(due.subscription, null, dispatchOptions);
+            return json({ accepted: 1 });
+          } catch (error) {
+            const status = (error as { statusCode?: number } | null)?.statusCode;
+            if (status === 404 || status === 410) {
+              await db.runTransaction(async (tx) => {
+                const current = (await tx.get(ref)).data();
+                if (current?.revision === due.revision) tx.delete(ref);
+              });
+            }
+            return json({ accepted: 0, attemptConsumed: true }, 502);
+          }
+        }
+        const batch = await reminders.get();
         const counts = { accepted: 0, expired: 0, failed: 0 };
         const dispatch = async ({ ref }: (typeof batch.docs)[number]) => {
           const due = await db.runTransaction(async (tx) => {
@@ -105,10 +151,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
             return;
           }
           try {
-            await send(due.subscription, null, {
-              TTL: 900, timeout: 4000,
-              vapidDetails: { subject: process.env.PUSH_VAPID_SUBJECT || 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
-            });
+            await send(due.subscription, null, dispatchOptions);
             counts.accepted++;
           } catch (error) {
             const status = (error as { statusCode?: number } | null)?.statusCode;
@@ -134,6 +177,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
       let uid: string;
       try { ({ uid } = await getAuth(app).verifyIdToken(token, true)); }
       catch { return json({}, 401); }
+      if (pilotMode && uid !== pilotUid) return json({}, 403);
       const reminder = reminders.doc(uid);
       if (request.method === 'GET') {
         const record = (await reminder.get()).data();
