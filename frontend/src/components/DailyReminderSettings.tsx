@@ -187,6 +187,7 @@ export default function DailyReminderSettings() {
   return <>
     <h2 id='recordatorio-titulo' className='text-lg font-semibold'>Recordatorio diario</h2>
     <p className='text-sm text-[var(--mood-text-muted)]'>Activa «¿Cómo va tu día?» en cada dispositivo donde quieras recibirlo. Todos comparten el mismo horario.</p>
+    {!savedTime && <p className='text-sm text-[var(--mood-text-muted)]'>La hora sugerida es 7:00 p. m. Puedes cambiarla antes de activar el recordatorio o apagarlo después.</p>}
     <label className='block text-sm font-semibold'>
       Hora del recordatorio
       <input type='time' value={time} onChange={(event) => setTime(event.target.value)} className='input-field mt-1 block min-w-0 !w-full !max-w-48' />
