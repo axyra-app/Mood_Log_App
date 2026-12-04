@@ -37,7 +37,7 @@ const fixtures: Record<string, string> = {
   `,
 };
 
-export async function useEditorialFixture(context: BrowserContext, origin: string) {
+export async function useEditorialFixture(context: BrowserContext, origin: string, reminder?: object) {
   await context.addInitScript(() => {
     // Browser-only persistence exercises a saved analysis across navigation
     // and reload without opening Auth, Firestore, subscriptions or Groq.
@@ -55,7 +55,19 @@ export async function useEditorialFixture(context: BrowserContext, origin: strin
   });
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.origin !== origin || url.pathname.startsWith('/api/')) return route.abort();
+    if (url.origin !== origin) return route.abort();
+    if (reminder && url.pathname === '/api/push-reminders' && route.request().method() === 'GET') {
+      return route.fulfill({ json: reminder });
+    }
+    if (url.pathname.startsWith('/api/')) return route.abort();
+    if (reminder && url.pathname === '/src/components/DailyReminderSettings.tsx') {
+      const response = await route.fetch();
+      const source = await response.text();
+      const body = source.replace(/import\s*\{\s*auth\s*\}\s*from\s*"[^"]*services\/firebase\.ts[^"]*";?/,
+        'const auth = { currentUser: { uid: "fixture-user", getIdToken: async () => "fixture-only" } };');
+      if (body === source) throw Error('Could not isolate reminder authentication');
+      return route.fulfill({ response, body });
+    }
     const stub = fixtures[url.pathname];
     if (stub) return route.fulfill({ contentType: 'text/javascript', body: stub });
     if (['/src/pages/Settings.tsx', '/src/pages/Profile.tsx'].includes(url.pathname)) {

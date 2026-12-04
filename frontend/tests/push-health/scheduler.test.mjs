@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { deleteApp, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { createPushReminderHandler } from '../../api/push-reminders.ts';
+import { beginSchedulerRun, readSchedulerStatus } from '../../api/_lib/pushSchedulerHealth.ts';
+
+test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated Firestore', async () => {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
+  const projectId = 'demo-mood-log-push-health';
+  const app = initializeApp({ projectId }, randomUUID());
+  const db = getFirestore(app);
+  const schedulerSecret = randomUUID();
+  const readSecret = randomUUID();
+  const migrationSecret = randomUUID();
+  Object.assign(process.env, {
+    PUSH_PUBLIC_KEY: 'test-public',
+    PUSH_PRIVATE_KEY: 'test-private',
+    PUSH_SCHEDULER_SECRET: schedulerSecret,
+    PUSH_HEALTH_SECRET: readSecret,
+    PUSH_MIGRATION_SCHEDULER_SOURCE: 'cloudflare',
+    PUSH_MIGRATION_SCHEDULER_SECRET: migrationSecret,
+    PUSH_PILOT_PROJECT_ID: '',
+    PUSH_PILOT_UID: '',
+  });
+  let now = new Date('2026-12-04T12:09:00Z');
+  const deliveries = new Map();
+  const send = async (subscription, payload) => {
+    assert.equal(payload, null);
+    const id = subscription.endpoint.split('/').pop();
+    deliveries.set(id, (deliveries.get(id) ?? 0) + 1);
+    if (id === 'expired-at-provider') throw Object.assign(Error('test'), { statusCode: 410 });
+    if (id === 'rejected') throw Object.assign(Error('test'), { statusCode: 429 });
+    if (id === 'unknown') throw Error('local timeout fixture');
+  };
+  const handler = createPushReminderHandler(send, () => now, () => app);
+  const request = (method, query, token, source) => handler(new Request('http://127.0.0.1/api/push-reminders' + query, {
+    method, headers: { Authorization: 'Bearer ' + token, ...(source && { 'X-Mood-Log-Scheduler': source }) },
+  }));
+  const health = () => request('GET', '?health=1', readSecret).then(response => response.json());
+  const dispatch = source => request('POST', '', source === 'cloudflare' ? migrationSecret : schedulerSecret, source).then(response => response.json());
+  const seed = async (id, options = {}) => {
+    await db.collection('users').doc(id).set({ displayName: 'Ficticia' });
+    await db.collection('dailyPushReminders').doc(id).set({
+      subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/' + id, keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } },
+      revision: 'synthetic', time: '07:10', timeZone: 'America/Bogota', ...options,
+    });
+  };
+
+  try {
+    assert.equal((await request('GET', '?health=1', schedulerSecret)).status, 401);
+    assert.equal((await request('POST', '?probe=1', readSecret, 'cloudflare')).status, 401);
+    assert.equal(await readSchedulerStatus(db, now.getTime()), 'unverified');
+    await seed('example');
+    assert.equal((await request('POST', '?probe=1', schedulerSecret, 'cloudflare')).status, 401);
+    const probe = await request('POST', '?probe=1', migrationSecret, 'cloudflare');
+    assert.equal((await probe.json()).outcome, 'probe-ok');
+    assert.equal((await health()).probe.cloudflare.outcome, 'probe-ok');
+    assert.deepEqual((await health()).dispatch, {});
+    assert.equal(deliveries.size, 0);
+    assert.equal(await readSchedulerStatus(db, now.getTime()), 'unverified');
+    assert.equal((await dispatch()).outcome, 'no-pending');
+    assert.equal(await readSchedulerStatus(db, now.getTime()), 'recent');
+
+    now = new Date('2026-12-04T12:39:59Z');
+    for (const id of ['expired-at-provider', 'rejected', 'unknown']) await seed(id);
+    await seed('expired-locally', { expiresAt: now.getTime() - 1 });
+    const runs = await Promise.all([dispatch('github-actions'), dispatch('cloudflare')]);
+    assert.equal(runs.reduce((sum, run) => sum + run.attempted, 0), 4);
+    assert.equal(runs.reduce((sum, run) => sum + run.accepted, 0), 1);
+    assert.equal(runs.reduce((sum, run) => sum + run.rejected, 0), 2);
+    assert.equal(runs.reduce((sum, run) => sum + run.unknown, 0), 1);
+    assert.equal(runs.reduce((sum, run) => sum + run.expired, 0), 2);
+    assert.deepEqual([...deliveries.values()], [1, 1, 1, 1]);
+    for (const id of ['expired-at-provider', 'expired-locally'])
+      assert.equal((await db.collection('dailyPushReminders').doc(id).get()).exists, false);
+    const report = await health();
+    assert.deepEqual(Object.keys(report.dispatch).sort(), ['cloudflare', 'github-actions']);
+    assert.ok(Object.values(report.dispatch).every(record => record.state === 'completed'));
+    const summary = JSON.stringify(report);
+    for (const forbidden of ['example', 'fcm.googleapis.com', 'subscription', schedulerSecret, migrationSecret, readSecret]) assert.equal(summary.includes(forbidden), false);
+
+    now = new Date('2026-12-04T12:40:00Z');
+    await seed('too-late');
+    assert.equal((await dispatch('cloudflare')).outcome, 'no-pending');
+    assert.equal(deliveries.has('too-late'), false);
+    now = new Date('2026-12-04T13:00:00Z');
+    assert.equal(await readSchedulerStatus(db, now.getTime()), 'delayed');
+    assert.equal((await health()).dispatch.cloudflare.state, 'stale');
+    const older = await beginSchedulerRun(db, 'cloudflare', 'dispatch', now.getTime());
+    now = new Date('2026-12-04T13:00:05Z');
+    const newer = await beginSchedulerRun(db, 'cloudflare', 'dispatch', now.getTime());
+    await older(now.getTime(), 'no-pending');
+    assert.equal((await health()).dispatch.cloudflare.state, 'running');
+    now = new Date('2026-12-04T13:01:06Z');
+    assert.equal((await health()).dispatch.cloudflare.state, 'incomplete');
+    assert.equal(await readSchedulerStatus(db, now.getTime()), 'degraded');
+    await newer(now.getTime(), 'error');
+    assert.equal((await health()).dispatch.cloudflare.outcome, 'error');
+  } finally {
+    await deleteApp(app);
+  }
+});

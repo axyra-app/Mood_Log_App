@@ -26,7 +26,8 @@
     "vercel-build": "npm run build",
     "test:design": "playwright test --config playwright.design.config.ts",
     "test:push:local": "node --experimental-strip-types --test tests/api/push-reminders-emulator.local.mjs",
-    "test:editorial": "playwright test --config playwright.editorial.config.ts"
+    "test:editorial": "playwright test --config playwright.editorial.config.ts",
+    "test:push:health": "firebase emulators:exec --only firestore --project demo-mood-log-push-health --config tests/push-health/firebase.json \"node --experimental-strip-types --test tests/push-health/scheduler.test.mjs\""
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
