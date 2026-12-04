@@ -146,14 +146,21 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     const health = params.get('health') === '1';
     const probe = params.get('probe') === '1';
     const canary = params.get('canary') === '1';
+    const dispatchCheck = params.get('dispatchCheck') === '1';
     const source = getSchedulerSource(request.headers.get('x-mood-log-scheduler'));
     const migrationSource = process.env.PUSH_MIGRATION_SCHEDULER_SOURCE;
     const migrationSecret = process.env.PUSH_MIGRATION_SCHEDULER_SECRET;
     const healthSecret = process.env.PUSH_HEALTH_SECRET;
     const probeHash = process.env.PUSH_CLOUDFLARE_PROBE_SHA256;
+    const dispatchHash = process.env.PUSH_CLOUDFLARE_DISPATCH_SHA256;
     const dedicatedProbeToken = Boolean(probeHash && /^[a-f0-9]{64}$/.test(probeHash)
       && secretMatches(deviceId(token), probeHash));
-    if (dedicatedProbeToken && (request.method !== 'POST' || !probe || health || canary || source !== 'cloudflare' || pilotMode)) {
+    const dedicatedDispatchToken = Boolean(dispatchHash && /^[a-f0-9]{64}$/.test(dispatchHash)
+      && dispatchHash !== probeHash && secretMatches(deviceId(token), dispatchHash));
+    if (dedicatedDispatchToken && (request.method !== 'POST' || probe || health || canary || source !== 'cloudflare' || pilotMode)) {
+      return json({}, 401);
+    }
+    if (dedicatedProbeToken && (request.method !== 'POST' || !probe || health || canary || dispatchCheck || source !== 'cloudflare' || pilotMode)) {
       return json({}, 401);
     }
     if (health && (pilotMode || request.method !== 'GET' || healthSecret === schedulerSecret || healthSecret === migrationSecret
@@ -162,7 +169,12 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
       if (!source || (pilotMode && (probe || source !== 'github-actions'))) return json({}, 400);
       const sourceSecret = source === 'github-actions' ? schedulerSecret
         : source === migrationSource && migrationSecret !== schedulerSecret ? migrationSecret : undefined;
-      if (!dedicatedProbeToken && !secretMatches(token, sourceSecret)) return json({}, 401);
+      if (!dedicatedProbeToken && !dedicatedDispatchToken && !secretMatches(token, sourceSecret)) return json({}, 401);
+      // The operator can check the new job without reading subscriptions or invoking Web Push.
+      if (dispatchCheck) return dedicatedDispatchToken
+        ? json({ ok: true, outcome: 'dispatch-check-ok', enabled: process.env.PUSH_CLOUDFLARE_DISPATCH === 'true' })
+        : json({}, 401);
+      if (source === 'cloudflare' && dispatchHash && !probe && !canary && !dedicatedDispatchToken) return json({}, 401);
       // Keep the existing GitHub job running normally; the new scheduler is
       // explicitly limited to no-send probes or a single selected device per platform.
       if (canary ? (probe || pilotMode || source !== 'cloudflare')
@@ -282,7 +294,15 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
         const finish = await beginSchedulerRun(db, source, 'dispatch', now.getTime());
         const counts: DispatchCounts = { attempted: 0, accepted: 0, rejected: 0, unknown: 0, expired: 0 };
         try {
-          const batch = await reminders.get();
+          // Keep the five-minute job bounded while on Firestore's free tier.
+          // Count one beyond the ceiling and stop without a partial fanout.
+          const cloudflareMaxRecords = 75;
+          const batch = source === 'cloudflare'
+            ? await reminders.limit(cloudflareMaxRecords + 1).get() : await reminders.get();
+          if (source === 'cloudflare' && batch.size > cloudflareMaxRecords) {
+            await finish(clock().getTime(), 'error', counts);
+            return json({ ok: false, outcome: 'scan-limit' }, 503);
+          }
           const candidates = batch.docs.filter(snapshot => {
             const value = snapshot.data();
             if (typeof value.disabledAt === 'number' && value.disabledAt <= now.getTime() - disabledRetentionMs) return true;

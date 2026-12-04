@@ -26,6 +26,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
   const db = getFirestore(app);
   const schedulerSecret = randomUUID();
   const readSecret = randomUUID();
+  const cloudflareDispatchToken = randomUUID();
   const migrationSecret = randomUUID();
   const dedicatedProbe = randomUUID();
   Object.assign(process.env, {
@@ -36,6 +37,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     PUSH_MIGRATION_SCHEDULER_SOURCE: 'cloudflare',
     PUSH_MIGRATION_SCHEDULER_SECRET: migrationSecret,
     PUSH_CLOUDFLARE_DISPATCH: '',
+    PUSH_CLOUDFLARE_DISPATCH_SHA256: createHash('sha256').update(cloudflareDispatchToken).digest('hex'),
     PUSH_CLOUDFLARE_PROBE_SHA256: createHash('sha256').update(dedicatedProbe).digest('hex'),
     PUSH_PILOT_PROJECT_ID: '',
     PUSH_PILOT_UID: '',
@@ -55,7 +57,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     method, headers: { Authorization: 'Bearer ' + token, ...(source && { 'X-Mood-Log-Scheduler': source }) },
   }));
   const health = () => request('GET', '?health=1', readSecret).then(response => response.json());
-  const dispatch = source => request('POST', '', source === 'cloudflare' ? migrationSecret : schedulerSecret, source).then(response => response.json());
+  const dispatch = source => request('POST', '', source === 'cloudflare' ? cloudflareDispatchToken : schedulerSecret, source).then(response => response.json());
   const seed = async (id, options = {}) => {
     await db.collection('users').doc(id).set({ displayName: 'Ficticia' });
     await db.collection('dailyPushReminders').doc(id).set({
@@ -66,6 +68,14 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
 
   try {
     assert.equal((await request('GET', '?health=1', schedulerSecret)).status, 401);
+    assert.equal((await request('GET', '?health=1', cloudflareDispatchToken)).status, 401);
+    assert.equal((await request('POST', '?probe=1', cloudflareDispatchToken, 'cloudflare')).status, 401);
+    assert.equal((await request('POST', '?canary=1', cloudflareDispatchToken, 'cloudflare')).status, 401);
+    assert.equal((await request('POST', '?dispatchCheck=1', cloudflareDispatchToken)).status, 401);
+    assert.equal((await request('POST', '', cloudflareDispatchToken, 'cloudflare')).status, 403);
+    assert.deepEqual(await (await request('POST', '?dispatchCheck=1', cloudflareDispatchToken, 'cloudflare')).json(),
+      { ok: true, outcome: 'dispatch-check-ok', enabled: false });
+    assert.equal(deliveries.size, 0);
     assert.equal((await request('POST', '?probe=1', readSecret, 'cloudflare')).status, 401);
     assert.equal(await readSchedulerStatus(db, now.getTime()), 'unverified');
     await seed('example');
@@ -83,7 +93,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal((await health()).probe.cloudflare.outcome, 'probe-ok');
     assert.deepEqual((await health()).dispatch, {});
     assert.equal(deliveries.size, 0);
-    assert.equal((await request('POST', '', migrationSecret, 'cloudflare')).status, 403);
+    assert.equal((await request('POST', '', migrationSecret, 'cloudflare')).status, 401);
     assert.equal((await request('POST', '?canary=1', migrationSecret, 'cloudflare')).status, 409);
     Object.assign(process.env, {
       PUSH_CANARY_UID: 'example',
