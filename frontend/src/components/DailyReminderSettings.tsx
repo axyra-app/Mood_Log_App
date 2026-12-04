@@ -13,6 +13,29 @@ async function subscriptionId(subscription: PushSubscription) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 
+const schedulerMessage = {
+  unconfigured: 'El servicio de avisos aún no está configurado.',
+  unverified: 'Todavía no hay una ejecución confirmada del programador.',
+  delayed: 'El programador lleva más de 12 minutos sin registrar una ejecución. El aviso puede retrasarse u omitirse.',
+  degraded: 'El programador registró una ejecución incompleta o con problemas.',
+  running: 'El programador está procesando un ciclo.',
+  recent: 'El programador registró un ciclo reciente. La recepción depende del dispositivo.',
+  manual: 'Este entorno usa un envío manual de prueba, sin programador diario.',
+} as const;
+
+type SchedulerStatus = keyof typeof schedulerMessage;
+
+const deviceMessage = {
+  checking: 'Comprobando permiso y suscripción de este dispositivo…',
+  ready: 'Permiso concedido y suscripción reconocida para este dispositivo.',
+  different: 'La suscripción guardada corresponde a otro dispositivo. Puedes guardarla aquí.',
+  missing: 'Este dispositivo no tiene la suscripción guardada. Puedes volver a activarla aquí.',
+  denied: 'Las notificaciones están bloqueadas en este dispositivo. Revisa los permisos del sistema.',
+  pending: 'Este dispositivo todavía no tiene permiso para mostrar notificaciones.',
+  unknown: 'Este dispositivo no pudo comprobar el permiso o la suscripción.',
+} as const;
+type DeviceStatus = keyof typeof deviceMessage;
+
 async function reminderRequest(uid: string, method = 'GET', body?: unknown) {
   const user = auth.currentUser;
   if (user?.uid !== uid) throw new Error('Vuelve a iniciar sesión.');
@@ -22,7 +45,7 @@ async function reminderRequest(uid: string, method = 'GET', body?: unknown) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw new Error('No pudimos conectar con el servicio de recordatorios.');
-  return response.json() as Promise<{ publicKey: string | null; time: string | null; timeZone: string | null; deviceId: string | null }>;
+  return response.json() as Promise<{ publicKey: string | null; time: string | null; timeZone: string | null; deviceId: string | null; schedulerStatus?: SchedulerStatus }>;
 }
 
 export default function DailyReminderSettings() {
@@ -33,12 +56,17 @@ export default function DailyReminderSettings() {
   const [publicKey, setPublicKey] = useState('');
   const [savedDevice, setSavedDevice] = useState<string | null>(null);
   const [savedZone, setSavedZone] = useState<string | null>(null);
+  const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus>('unverified');
+  const [deviceStatus, setDeviceStatus] = useState<DeviceStatus>('checking');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const iPhoneOrPad = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const supported = (!iPhoneOrPad || standalone) && window.isSecureContext
+    && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const calendarUrl = googleCalendarReminderUrl(time);
 
@@ -54,6 +82,7 @@ export default function DailyReminderSettings() {
     void reminderRequest(uid).then((data) => {
       if (!active) return;
       setPublicKey(data.publicKey ?? '');
+      setSchedulerStatus(data.schedulerStatus ?? 'unverified');
       setSavedDevice(data.deviceId);
       setSavedZone(data.timeZone);
       setSavedTime(data.time);
@@ -62,6 +91,32 @@ export default function DailyReminderSettings() {
     }).catch(() => { if (active) setLoadState('error'); });
     return () => { active = false; };
   }, [uid, loadAttempt]);
+
+  useEffect(() => {
+    if (!supported || !savedDevice) return;
+    let active = true;
+    let revision = 0;
+    const inspect = async () => {
+      const current = ++revision;
+      let next: DeviceStatus;
+      try {
+        const permission = Notification.permission;
+        if (permission !== 'granted') next = permission === 'denied' ? 'denied' : 'pending';
+        else {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const subscription = await registration?.pushManager.getSubscription();
+          next = !subscription ? 'missing' : await subscriptionId(subscription) === savedDevice ? 'ready' : 'different';
+        }
+      } catch { next = 'unknown'; }
+      if (active && current === revision) setDeviceStatus(next);
+    };
+    void inspect();
+    window.addEventListener('focus', inspect);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', inspect);
+    };
+  }, [supported, savedDevice]);
 
   const save = async () => {
     if (!uid || !supported || !time || !publicKey || busy) return;
@@ -82,6 +137,7 @@ export default function DailyReminderSettings() {
       await reminderRequest(uid, 'PUT', { subscription: subscription.toJSON(), time, timeZone, consent: true });
       setSavedTime(time);
       setSavedDevice(device);
+      setDeviceStatus('ready');
       setSavedZone(timeZone);
       setNotice('Recordatorio guardado para este dispositivo.');
     } catch (error) {
@@ -116,13 +172,17 @@ export default function DailyReminderSettings() {
 
   return <>
     <h2 id='recordatorio-titulo' className='text-lg font-semibold'>Recordatorio diario</h2>
-    <p className='text-sm text-[var(--mood-text-muted)]'>Si activas los avisos, recibirás «¿Cómo va tu día?» en el último dispositivo que guardes. Puedes desactivarlos aquí.</p>
+    <p className='text-sm text-[var(--mood-text-muted)]'>Configura «¿Cómo va tu día?» para el último dispositivo que guardes. Puedes desactivar el aviso aquí.</p>
     <label className='block text-sm font-semibold'>
       Hora del recordatorio
       <input type='time' value={time} onChange={(event) => setTime(event.target.value)} className='input-field mt-1 block min-w-0 !w-full !max-w-48' />
     </label>
     <p className='text-xs text-[var(--mood-text-muted)]'>Zona horaria de este dispositivo: {timeZone}</p>
-    {savedTime && <p className='text-sm text-[var(--mood-text-muted)]'>Hora guardada: {savedTime} ({savedZone}).</p>}
+    {savedTime && <div className='space-y-1 text-sm' aria-label='Estado del recordatorio'>
+      <p><strong>Suscripción guardada.</strong> Hora guardada: {savedTime} ({savedZone}).</p>
+      {supported && savedDevice && <p>{deviceMessage[deviceStatus]}</p>}
+    </div>}
+    {loadState === 'ready' && <p className='text-sm'><strong>Programador:</strong> {schedulerMessage[schedulerStatus]}</p>}
     <div className='flex flex-wrap gap-2'>
       {supported && loadState === 'ready' && <button type='button' className='btn-primary disabled:opacity-50' onClick={() => void save()} disabled={busy || !time || !publicKey}>
         {busy ? 'Procesando…' : savedTime ? 'Guardar y recibir aquí' : 'Activar notificaciones'}
