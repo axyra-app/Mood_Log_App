@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -21,6 +21,7 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     PUSH_HEALTH_SECRET: readSecret,
     PUSH_MIGRATION_SCHEDULER_SOURCE: 'cloudflare',
     PUSH_MIGRATION_SCHEDULER_SECRET: migrationSecret,
+    PUSH_CLOUDFLARE_DISPATCH: '',
     PUSH_PILOT_PROJECT_ID: '',
     PUSH_PILOT_UID: '',
   });
@@ -59,6 +60,26 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal((await health()).probe.cloudflare.outcome, 'probe-ok');
     assert.deepEqual((await health()).dispatch, {});
     assert.equal(deliveries.size, 0);
+    assert.equal((await request('POST', '', migrationSecret, 'cloudflare')).status, 403);
+    assert.equal((await request('POST', '?canary=1', migrationSecret, 'cloudflare')).status, 409);
+    Object.assign(process.env, {
+      PUSH_CANARY_UID: 'example',
+      PUSH_CANARY_DEVICE: 'a'.repeat(64),
+      PUSH_CANARY_UNTIL: String(now.getTime() + 30 * 60_000),
+    });
+    assert.equal((await request('POST', '?canary=1', schedulerSecret)).status, 403);
+    assert.equal((await request('POST', '?canary=1', migrationSecret, 'cloudflare')).status, 409);
+    assert.equal(deliveries.size, 0);
+    await seed('other');
+    process.env.PUSH_CANARY_DEVICE = createHash('sha256').update('https://fcm.googleapis.com/fcm/send/example').digest('hex');
+    const canaryRuns = await Promise.all(Array.from({ length: 3 }, () =>
+      request('POST', '?canary=1', migrationSecret, 'cloudflare')));
+    assert.deepEqual(canaryRuns.map(r => r.status).sort(), [200, 409, 409]);
+    assert.deepEqual([...deliveries], [['example', 1]]);
+    assert.equal((await db.collection('dailyPushReminders').doc('example').get()).data().lastDay, undefined);
+    await db.collection('dailyPushReminders').doc('other').delete();
+    deliveries.clear();
+    process.env.PUSH_CLOUDFLARE_DISPATCH = 'true';
     assert.equal(await readSchedulerStatus(db, now.getTime()), 'unverified');
     assert.equal((await dispatch()).outcome, 'no-pending');
     assert.equal(await readSchedulerStatus(db, now.getTime()), 'recent');

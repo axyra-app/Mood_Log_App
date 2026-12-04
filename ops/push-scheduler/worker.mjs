@@ -2,7 +2,7 @@ const maxTriggerLagMs = 5 * 60_000;
 
 export async function runPushCycle(controller, env, request = fetch, clock = Date.now) {
   const mode = env.PUSH_MODE ?? 'probe';
-  if (mode !== 'probe' && mode !== 'dispatch') throw new Error('Invalid scheduler mode');
+  if (mode !== 'probe' && mode !== 'canary' && mode !== 'dispatch') throw new Error('Invalid scheduler mode');
   if (!env.PUSH_SCHEDULER_SECRET) throw new Error('Missing scheduler credential');
   const target = new URL(env.PUSH_ENDPOINT);
   if (target.protocol !== 'https:' || target.port || target.username || target.password
@@ -15,7 +15,7 @@ export async function runPushCycle(controller, env, request = fetch, clock = Dat
     throw new Error('Skipped a late or invalid scheduler tick');
   }
 
-  if (mode === 'probe') target.searchParams.set('probe', '1');
+  if (mode === 'probe' || mode === 'canary') target.searchParams.set(mode, '1');
   const response = await request(target, {
     method: 'POST',
     headers: {
@@ -27,7 +27,8 @@ export async function runPushCycle(controller, env, request = fetch, clock = Dat
   });
   if (!response.ok) throw new Error(`Scheduler API HTTP ${response.status}`);
   const result = await response.json();
-  if (result.ok !== true || (mode === 'probe' && result.outcome !== 'probe-ok')) {
+  if (result.ok !== true || (mode === 'probe' && result.outcome !== 'probe-ok')
+    || (mode === 'canary' && result.outcome !== 'canary-accepted')) {
     throw new Error('Unexpected scheduler response');
   }
 }

@@ -76,6 +76,7 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
     const params = new URL(request.url).searchParams;
     const health = params.get('health') === '1';
     const probe = params.get('probe') === '1';
+    const canary = params.get('canary') === '1';
     const source = getSchedulerSource(request.headers.get('x-mood-log-scheduler'));
     const migrationSource = process.env.PUSH_MIGRATION_SCHEDULER_SOURCE;
     const migrationSecret = process.env.PUSH_MIGRATION_SCHEDULER_SECRET;
@@ -87,6 +88,10 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
       const sourceSecret = source === 'github-actions' ? schedulerSecret
         : source === migrationSource && migrationSecret !== schedulerSecret ? migrationSecret : undefined;
       if (!secretMatches(token, sourceSecret)) return json({}, 401);
+      // Keep the existing GitHub job running normally; the new scheduler is
+      // explicitly limited to no-send probes or one pinned device.
+      if (canary ? (probe || pilotMode || source !== 'cloudflare')
+        : (source === 'cloudflare' && !probe && process.env.PUSH_CLOUDFLARE_DISPATCH !== 'true')) return json({}, 403);
     }
 
     try {
@@ -109,6 +114,38 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
           TTL: 900, timeout: 4000,
           vapidDetails: { subject: process.env.PUSH_VAPID_SUBJECT || 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
         };
+        if (canary) {
+          const uid = process.env.PUSH_CANARY_UID ?? '';
+          const device = process.env.PUSH_CANARY_DEVICE ?? '';
+          const until = Number(process.env.PUSH_CANARY_UNTIL ?? 0);
+          if (!/^[a-zA-Z0-9_-]{1,128}$/.test(uid) || !/^[a-f0-9]{64}$/.test(device)
+            || !Number.isSafeInteger(until) || until <= now.getTime() || until - now.getTime() > 60 * 60_000) {
+            return json({ ok: false, outcome: 'canary-closed' }, 409);
+          }
+          const ref = reminders.doc(uid);
+          const claim = db.collection('pushPilotDispatches').doc('canary-' + String(until));
+          const subscription = await db.runTransaction(async tx => {
+            const value = (await tx.get(ref)).data();
+            if ((await tx.get(claim)).exists || !validSubscription(value?.subscription)
+              || deviceId(value.subscription.endpoint) !== device
+              || (typeof value.expiresAt === 'number' && value.expiresAt <= clock().getTime())
+              || clock().getTime() >= until) return null;
+            if (!(await tx.get(db.collection('users').doc(uid))).exists
+              || (await tx.get(db.collection('accountDeletionRequests').doc(uid))).exists) return null;
+            const matching = await tx.get(reminders.where('subscription.endpoint', '==', value.subscription.endpoint).limit(2));
+            if (matching.size !== 1) return null;
+            tx.create(claim, { attemptedAt: now });
+            return value.subscription;
+          });
+          if (!subscription) return json({ ok: false, outcome: 'canary-already-attempted-or-unavailable' }, 409);
+          try {
+            await send(subscription, null, dispatchOptions);
+            return json({ ok: true, outcome: 'canary-accepted' });
+          } catch {
+            // An uncertain delivery is never retried. Keep daily claims and preferences intact.
+            return json({ ok: false, outcome: 'canary-unconfirmed' }, 502);
+          }
+        }
         if (pilotUid && pilotProject) {
           if (app.options.projectId !== pilotProject) return json({}, 503);
           const ref = reminders.doc(pilotUid);
