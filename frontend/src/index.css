@@ -286,9 +286,6 @@
   }
 
   @media (max-width: 767px) {
-    body.has-mobile-bottom-nav .mia-dock {
-      bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
-    }
     body.has-mobile-bottom-nav .install-notice {
       bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 5.5rem);
     }

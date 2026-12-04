@@ -115,7 +115,7 @@ const ForgotPassword: React.FC = () => {
                 }`}
               >
                 <div className='mb-8'>
-                  <div className='w-24 h-24 rounded-3xl bg-gradient-to-r from-green-500 to-emerald-600 flex items-center justify-center mx-auto mb-6'>
+                  <div className='w-24 h-24 rounded-3xl editorial-solid flex items-center justify-center mx-auto mb-6'>
                     <CheckCircle className='w-12 h-12 text-white' />
                   </div>
                   <h1
@@ -124,7 +124,7 @@ const ForgotPassword: React.FC = () => {
                     }`}
                   >
                     ¡EMAIL
-                    <span className='block bg-gradient-to-r from-green-500 to-emerald-600 bg-clip-text text-transparent'>
+                    <span className='block text-[var(--editorial-title)]'>
                       ENVIADO!
                     </span>
                   </h1>
@@ -150,7 +150,7 @@ const ForgotPassword: React.FC = () => {
                   }`}
                 >
                   <div className='mb-6'>
-                    <div className='w-16 h-16 rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-600 flex items-center justify-center mx-auto mb-4'>
+                    <div className='w-16 h-16 rounded-2xl editorial-solid flex items-center justify-center mx-auto mb-4'>
                       <Mail className='w-8 h-8 text-white' />
                     </div>
                     <h2
@@ -162,25 +162,25 @@ const ForgotPassword: React.FC = () => {
                     </h2>
                     <div className={`space-y-4 text-left ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                       <div className='flex items-start space-x-3'>
-                        <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>1</div>
+                        <div className='w-6 h-6 editorial-solid rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>1</div>
                         <p className='font-medium'>Revisa tu bandeja de entrada y carpeta de <strong>spam</strong></p>
                       </div>
                       <div className='flex items-start space-x-3'>
-                        <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>2</div>
+                        <div className='w-6 h-6 editorial-solid rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>2</div>
                         <p className='font-medium'>Busca el correo de Mood Log para restablecer tu contraseña</p>
                       </div>
                       <div className='flex items-start space-x-3'>
-                        <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>3</div>
+                        <div className='w-6 h-6 editorial-solid rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>3</div>
                         <p className='font-medium'>Haz clic en el enlace del email</p>
                       </div>
                       <div className='flex items-start space-x-3'>
-                        <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>4</div>
+                        <div className='w-6 h-6 editorial-solid rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>4</div>
                         <p className='font-medium'>Crea una nueva contraseña segura</p>
                       </div>
                     </div>
                     <p
                       className={`text-xl font-black mt-2 transition-colors duration-500 ${
-                        isDarkMode ? 'text-purple-400' : 'text-purple-600'
+                        isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'
                       }`}
                     >
                       {email}
@@ -221,8 +221,8 @@ const ForgotPassword: React.FC = () => {
                       to='/login'
                       className={`w-full flex justify-center items-center py-4 px-6 rounded-2xl text-lg font-black uppercase tracking-wider transition-all duration-500 hover:scale-105 transform ${
                         isDarkMode
-                          ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:shadow-2xl hover:shadow-purple-500/50'
-                          : 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-2xl hover:shadow-purple-500/50'
+                          ? 'editorial-solid text-white'
+                          : 'editorial-solid text-white'
                       }`}
                     >
                       VOLVER AL LOGIN
@@ -383,8 +383,8 @@ const ForgotPassword: React.FC = () => {
                     disabled={loading}
                     className={`w-full flex justify-center items-center py-4 px-6 rounded-2xl text-lg font-black uppercase tracking-wider transition-all duration-500 hover:scale-105 transform disabled:opacity-50 disabled:cursor-not-allowed ${
                       isDarkMode
-                        ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:shadow-2xl hover:shadow-orange-500/50'
-                        : 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:shadow-2xl hover:shadow-orange-500/50'
+                        ? 'editorial-solid text-white'
+                        : 'editorial-solid text-white'
                     }`}
                   >
                     {loading ? (
@@ -402,7 +402,7 @@ const ForgotPassword: React.FC = () => {
                   <Link
                     to='/login'
                     className={`text-lg font-bold transition-colors duration-500 hover:scale-105 ${
-                      isDarkMode ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'
+                      isDarkMode ? 'text-[var(--book-accent)] hover:text-[var(--book-accent)]' : 'text-[var(--book-accent)] hover:text-[var(--book-accent)]'
                     }`}
                   >
                     ← VOLVER AL LOGIN
@@ -444,7 +444,7 @@ const ForgotPassword: React.FC = () => {
                     }`}
                   >
                     <p className='font-black'>📧 Email de soporte:</p>
-                    <p className='text-purple-600 font-bold'>moodloga@gmail.com</p>
+                    <p className='text-[var(--book-accent)] font-bold'>moodloga@gmail.com</p>
                   </div>
                 </div>
               </div>

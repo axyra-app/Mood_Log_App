@@ -316,18 +316,14 @@ const Journal: React.FC = () => {
                   <div className='flex items-center space-x-2'>
                     <button
                       onClick={() => handleEditEntry(entry)}
-                      className={`p-2 ${
-                        isDarkMode ? 'text-gray-400 hover:text-gray-200' : 'text-gray-400 hover:text-gray-600'
-                      } transition-colors`}
+                      className='editorial-icon' aria-label='Editar entrada'
                       title='Editar entrada'
                     >
                       <Edit className='w-4 h-4' />
                     </button>
                     <button
                       onClick={() => handleDeleteEntry(entry.id)}
-                      className={`p-2 ${
-                        isDarkMode ? 'text-gray-400 hover:text-red-400' : 'text-gray-400 hover:text-red-600'
-                      } transition-colors`}
+                      className='editorial-icon' aria-label='Eliminar entrada'
                       title='Eliminar entrada'
                     >
                       <Trash2 className='w-4 h-4' />
@@ -346,9 +342,7 @@ const Journal: React.FC = () => {
                     {entry.tags.map((tag, index) => (
                       <span
                         key={index}
-                        className={`px-2 py-1 ${
-                          isDarkMode ? 'bg-purple-800 text-purple-200' : 'bg-purple-100 text-purple-700'
-                        } rounded-full text-xs`}
+                        className='editorial-tag'
                       >
                         {tag}
                       </span>
@@ -357,121 +351,51 @@ const Journal: React.FC = () => {
                 )}
 
                 {entry.aiAnalysis && (
-                  <div
-                    className={`p-4 ${
-                      isDarkMode
-                        ? 'bg-gradient-to-r from-purple-900/50 to-pink-900/50 border-purple-700'
-                        : 'bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200'
-                    } rounded-lg border`}
-                  >
-                    <div className='flex items-center space-x-2 mb-3'>
-                      <Sparkles className={`w-5 h-5 ${isDarkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                      <span className={`text-sm font-semibold ${isDarkMode ? 'text-purple-300' : 'text-purple-800'}`}>
-                        Análisis de IA
-                      </span>
-                    </div>
+                  <section className='editorial-analysis space-y-3' aria-label='Análisis de IA'>
+                    <h4 className='flex items-center gap-2 font-semibold'>
+                      <Sparkles className='size-5' aria-hidden='true' />
+                      Análisis de IA
+                    </h4>
 
-                    {/* Resumen Principal */}
                     {entry.aiAnalysis.summary && (
-                      <div
-                        className={`mb-3 p-3 ${
-                          isDarkMode ? 'bg-gray-800 border-purple-600' : 'bg-white border-purple-100'
-                        } rounded-lg border`}
-                      >
-                        <div
-                          className={`text-sm font-medium ${isDarkMode ? 'text-purple-300' : 'text-purple-800'} mb-1`}
-                        >
-                          Resumen:
-                        </div>
-                        <div className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                          {entry.aiAnalysis.summary}
-                        </div>
+                      <div className='editorial-analysis-summary'>
+                        <h5>Resumen</h5>
+                        <p>{entry.aiAnalysis.summary}</p>
                       </div>
                     )}
 
-                    {/* Sentimiento */}
-                    <div className='mb-2'>
-                      <span className={`text-sm font-medium ${isDarkMode ? 'text-purple-300' : 'text-purple-700'}`}>
-                        Sentimiento:{' '}
-                      </span>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          entry.aiAnalysis.sentiment === 'positive'
-                            ? isDarkMode
-                              ? 'bg-green-800 text-green-200'
-                              : 'bg-green-100 text-green-800'
-                            : entry.aiAnalysis.sentiment === 'negative'
-                            ? isDarkMode
-                              ? 'bg-red-800 text-red-200'
-                              : 'bg-red-100 text-red-800'
-                            : isDarkMode
-                            ? 'bg-gray-700 text-gray-300'
-                            : 'bg-gray-100 text-gray-800'
-                        }`}
-                      >
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <h5>Sentimiento</h5>
+                      <span className='editorial-tag'>
                         {entry.aiAnalysis.sentiment === 'positive'
                           ? 'Positivo'
-                          : entry.aiAnalysis.sentiment === 'negative'
-                          ? 'Negativo'
-                          : 'Neutral'}
+                          : entry.aiAnalysis.sentiment === 'negative' ? 'Negativo' : 'Neutral'}
                       </span>
                     </div>
 
-                    {/* Temas */}
-                    {entry.aiAnalysis.themes && entry.aiAnalysis.themes.length > 0 && (
-                      <div className='mb-2'>
-                        <span className={`text-sm font-medium ${isDarkMode ? 'text-purple-300' : 'text-purple-700'}`}>
-                          Temas:{' '}
-                        </span>
-                        <div className='flex flex-wrap gap-1 mt-1'>
+                    {Boolean(entry.aiAnalysis.themes?.length) && (
+                      <div>
+                        <h5>Temas</h5>
+                        <div className='mt-1 flex flex-wrap gap-1.5'>
                           {entry.aiAnalysis.themes.map((theme, index) => (
-                            <span
-                              key={index}
-                              className={`px-2 py-1 ${
-                                isDarkMode ? 'bg-purple-800 text-purple-200' : 'bg-purple-100 text-purple-700'
-                              } rounded-full text-xs`}
-                            >
-                              {theme}
-                            </span>
+                            <span key={index} className='editorial-tag'>{theme}</span>
                           ))}
                         </div>
                       </div>
                     )}
 
-                    {/* Insights */}
-                    {entry.aiAnalysis.insights && entry.aiAnalysis.insights.length > 0 && (
-                      <div className='mb-2'>
-                        <span className={`text-sm font-medium ${isDarkMode ? 'text-purple-300' : 'text-purple-700'}`}>
-                          Insights:{' '}
-                        </span>
-                        <ul className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} mt-1 space-y-1`}>
-                          {entry.aiAnalysis.insights.map((insight, index) => (
-                            <li key={index} className='flex items-start'>
-                              <span className={`${isDarkMode ? 'text-purple-400' : 'text-purple-500'} mr-1`}>•</span>
-                              <span>{insight}</span>
-                            </li>
-                          ))}
+                    {([
+                      ['Insights', entry.aiAnalysis.insights],
+                      ['Recomendaciones', entry.aiAnalysis.recommendations],
+                    ] as const).map(([label, items]) => items?.length ? (
+                      <div key={label}>
+                        <h5>{label}</h5>
+                        <ul className='mt-1 list-disc space-y-1 ps-5'>
+                          {items.map((item, index) => <li key={index}>{item}</li>)}
                         </ul>
                       </div>
-                    )}
-
-                    {/* Recomendaciones */}
-                    {entry.aiAnalysis.recommendations && entry.aiAnalysis.recommendations.length > 0 && (
-                      <div>
-                        <span className={`text-sm font-medium ${isDarkMode ? 'text-purple-300' : 'text-purple-700'}`}>
-                          Recomendaciones:{' '}
-                        </span>
-                        <ul className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} mt-1 space-y-1`}>
-                          {entry.aiAnalysis.recommendations.map((rec, index) => (
-                            <li key={index} className='flex items-start'>
-                              <span className={`${isDarkMode ? 'text-green-400' : 'text-green-500'} mr-1`}>→</span>
-                              <span>{rec}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
+                    ) : null)}
+                  </section>
                 )}
               </div>
             ))}

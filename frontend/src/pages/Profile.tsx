@@ -110,7 +110,7 @@ const Profile: React.FC = () => {
   if (!isLoaded) {
     return (
       <div className="min-h-screen mood-canvas flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--editorial-control)]"></div>
       </div>
     );
   }
@@ -131,7 +131,7 @@ const Profile: React.FC = () => {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700"
+            className="rounded-lg bg-[var(--mood-action)] px-5 py-3 font-medium text-white hover:bg-[var(--mood-action)]"
           >
             Reintentar
           </button>
@@ -156,8 +156,8 @@ const Profile: React.FC = () => {
             aria-label='Función próximamente'
             className={`mb-6 flex items-start gap-3 rounded-lg border p-4 ${
               isDarkMode
-                ? 'border-purple-800 bg-purple-900/20 text-purple-200'
-                : 'border-purple-200 bg-purple-50 text-purple-800'
+                ? 'border-[var(--editorial-control)] bg-[var(--editorial-panel)] text-[var(--book-accent)]'
+                : 'border-[var(--editorial-control)] bg-[var(--editorial-panel)] text-[var(--book-accent)]'
             }`}
           >
             <Info className='mt-0.5 h-5 w-5 shrink-0' />
@@ -169,7 +169,7 @@ const Profile: React.FC = () => {
 
           <div className='mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 shrink-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 editorial-solid rounded-lg flex items-center justify-center">
                 <User className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -195,7 +195,7 @@ const Profile: React.FC = () => {
                   <button
                     onClick={handleSave}
                     disabled={loading}
-                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center space-x-2"
+                    className="px-4 py-2 bg-[var(--mood-action)] text-white rounded-lg hover:bg-[var(--mood-action)] transition-colors disabled:opacity-50 flex items-center space-x-2"
                   >
                     <Save className="w-4 h-4" />
                     <span>{loading ? 'Guardando...' : 'Guardar'}</span>
@@ -204,7 +204,7 @@ const Profile: React.FC = () => {
               ) : (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center space-x-2"
+                  className="px-4 py-2 bg-[var(--mood-action)] text-white rounded-lg hover:bg-[var(--mood-action)] transition-colors flex items-center space-x-2"
                 >
                   <Edit className="w-4 h-4" />
                   <span>Editar</span>
@@ -226,7 +226,7 @@ const Profile: React.FC = () => {
                 onChange={handleInputChange}
                 maxLength={120}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
                 } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
@@ -244,7 +244,7 @@ const Profile: React.FC = () => {
                 onChange={handleInputChange}
                 maxLength={254}
                 readOnly
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-100 border-gray-300 text-gray-600'
                 } cursor-not-allowed`}
               />
@@ -265,7 +265,7 @@ const Profile: React.FC = () => {
                 onChange={handleInputChange}
                 maxLength={40}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
                 } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
@@ -283,7 +283,7 @@ const Profile: React.FC = () => {
                 onChange={handleInputChange}
                 maxLength={120}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
                 } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
@@ -301,7 +301,7 @@ const Profile: React.FC = () => {
                 onChange={handleInputChange}
                 maxLength={64}
                 disabled={!isEditing}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
                 } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
@@ -319,7 +319,7 @@ const Profile: React.FC = () => {
                 disabled={!isEditing}
                 maxLength={2000}
                 rows={4}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent ${
                   isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
                 } ${!isEditing ? 'opacity-50 cursor-not-allowed' : ''}`}
                 placeholder="Cuéntanos un poco sobre ti..."

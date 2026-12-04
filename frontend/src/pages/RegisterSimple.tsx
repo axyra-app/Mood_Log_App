@@ -433,7 +433,7 @@ const RegisterSimple: React.FC = () => {
                     id='terms'
                     checked={agreedToTerms}
                     onChange={(e) => setAgreedToTerms(e.target.checked)}
-                    className='w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500'
+                    className='w-4 h-4 text-[var(--book-accent)] border-gray-300 rounded focus:ring-purple-500'
                   />
                   <label
                     htmlFor='terms'
@@ -442,11 +442,11 @@ const RegisterSimple: React.FC = () => {
                     }`}
                   >
                     Acepto los{' '}
-                    <Link to='/terms' className='text-purple-600 hover:text-purple-700 underline'>
+                    <Link to='/terms' className='text-[var(--book-accent)] hover:text-[var(--book-accent)] underline'>
                       términos y condiciones
                     </Link>{' '}
                     y la{' '}
-                    <Link to='/privacy' className='text-purple-600 hover:text-purple-700 underline'>
+                    <Link to='/privacy' className='text-[var(--book-accent)] hover:text-[var(--book-accent)] underline'>
                       política de privacidad
                     </Link>
                   </label>
@@ -460,7 +460,7 @@ const RegisterSimple: React.FC = () => {
                     id='adult-eligibility'
                     checked={confirmedAdult}
                     onChange={(event) => setConfirmedAdult(event.target.checked)}
-                    className='mt-1 w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500'
+                    className='mt-1 w-4 h-4 text-[var(--book-accent)] border-gray-300 rounded focus:ring-purple-500'
                   />
                   <label
                     htmlFor='adult-eligibility'
@@ -477,7 +477,7 @@ const RegisterSimple: React.FC = () => {
                   <button
                     type='submit'
                     disabled={loading || registrationState !== 'idle' || !agreedToTerms || !confirmedAdult}
-                    className='w-full px-6 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-lg'
+                    className='w-full px-6 py-4 editorial-solid text-white rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-lg'
                   >
                     {loading ? (
                       <div className='flex items-center justify-center'>
@@ -541,7 +541,7 @@ const RegisterSimple: React.FC = () => {
                     ¿Ya tienes una cuenta?{' '}
                     <Link
                       to='/login'
-                      className='text-purple-600 hover:text-purple-700 font-bold transition-colors duration-300'
+                      className='text-[var(--book-accent)] hover:text-[var(--book-accent)] font-bold transition-colors duration-300'
                     >
                       Inicia sesión
                     </Link>

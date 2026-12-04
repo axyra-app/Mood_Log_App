@@ -237,7 +237,7 @@ const Settings: React.FC = () => {
   if (!isLoaded) {
     return (
       <div className='min-h-screen mood-canvas flex items-center justify-center'>
-        <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500'></div>
+        <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--editorial-control)]'></div>
       </div>
     );
   }
@@ -254,7 +254,7 @@ const Settings: React.FC = () => {
           <button
             type='button'
             onClick={() => window.location.reload()}
-            className='rounded-lg bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700'
+            className='rounded-lg bg-[var(--mood-action)] px-5 py-3 font-medium text-white hover:bg-[var(--mood-action)]'
           >
             Reintentar
           </button>
@@ -277,10 +277,10 @@ const Settings: React.FC = () => {
           <div className='card'>
             <div className='flex items-center justify-between gap-4'>
               <div className='flex items-center space-x-3'>
-                <div className={`w-10 h-10 ${isDarkMode ? 'bg-indigo-900' : 'bg-indigo-100'} rounded-lg flex items-center justify-center`}>
+                <div className={`w-10 h-10 ${isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'} rounded-lg flex items-center justify-center`}>
                   {isDarkMode
-                    ? <Moon className='w-5 h-5 text-indigo-300' />
-                    : <Sun className='w-5 h-5 text-indigo-600' />}
+                    ? <Moon className='w-5 h-5 text-[var(--book-accent)]' />
+                    : <Sun className='w-5 h-5 text-[var(--book-accent)]' />}
                 </div>
                 <div>
                   <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Apariencia</h3>
@@ -295,8 +295,8 @@ const Settings: React.FC = () => {
                 aria-checked={isDarkMode}
                 aria-label='Activar modo oscuro'
                 onClick={() => setDarkMode(!isDarkMode)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 ${
-                  isDarkMode ? 'bg-purple-600' : 'bg-gray-300'
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--editorial-control)] focus:ring-offset-2 ${
+                  isDarkMode ? 'bg-[var(--mood-action)]' : 'bg-gray-300'
                 }`}
               >
                 <span
@@ -311,8 +311,8 @@ const Settings: React.FC = () => {
           {/* Analítica opcional */}
           <div className='card'>
             <div className='flex items-center space-x-3 mb-4'>
-              <div className={`w-10 h-10 ${isDarkMode ? 'bg-purple-900' : 'bg-purple-100'} rounded-lg flex items-center justify-center`}>
-                <Info className={`w-5 h-5 ${isDarkMode ? 'text-purple-300' : 'text-purple-600'}`} />
+              <div className={`w-10 h-10 ${isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'} rounded-lg flex items-center justify-center`}>
+                <Info className={`w-5 h-5 ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`} />
               </div>
               <div>
                 <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Analítica opcional</h3>
@@ -346,10 +346,10 @@ const Settings: React.FC = () => {
             <div className='flex items-center space-x-3 mb-6'>
               <div
                 className={`w-10 h-10 ${
-                  isDarkMode ? 'bg-purple-900' : 'bg-purple-100'
+                  isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'
                 } rounded-lg flex items-center justify-center`}
               >
-                <User className={`w-5 h-5 ${isDarkMode ? 'text-purple-300' : 'text-purple-600'}`} />
+                <User className={`w-5 h-5 ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`} />
               </div>
               <div>
                 <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
@@ -370,7 +370,7 @@ const Settings: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('/profile')}
-                className='px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center space-x-2'
+                className='px-4 py-2 bg-[var(--mood-action)] text-white rounded-lg hover:bg-[var(--mood-action)] transition-colors flex items-center space-x-2'
               >
                 <User className='w-4 h-4' />
                 <span>Editar Perfil</span>
@@ -406,7 +406,7 @@ const Settings: React.FC = () => {
                 <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Autorización para ánimo y diario</h3>
                 <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Consulta, otorga o retira el permiso opcional para guardar estos registros.</p>
               </div>
-              <button type='button' onClick={() => navigate('/sensitive-data-consent')} className='rounded-lg border border-purple-300 px-4 py-2 text-sm font-semibold text-purple-700 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-300 dark:hover:bg-purple-950/40'>
+              <button type='button' onClick={() => navigate('/sensitive-data-consent')} className='rounded-lg border border-[var(--editorial-control)] px-4 py-2 text-sm font-semibold text-[var(--book-accent)] hover:bg-[var(--editorial-panel)] dark:border-[var(--editorial-control)] dark:text-[var(--book-accent)] dark:hover:bg-[var(--editorial-panel)]'>
                 Gestionar autorización
               </button>
             </div>
@@ -414,8 +414,8 @@ const Settings: React.FC = () => {
 
           <section className='card'>
             <div className='flex items-center space-x-3 mb-4'>
-              <div className={`w-10 h-10 ${isDarkMode ? 'bg-emerald-900' : 'bg-emerald-100'} rounded-lg flex items-center justify-center`}>
-                <Download className={`w-5 h-5 ${isDarkMode ? 'text-emerald-300' : 'text-emerald-700'}`} />
+              <div className='w-10 h-10 bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
+                <Download className='w-5 h-5 text-[var(--book-accent)]' />
               </div>
               <div>
                 <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
@@ -434,7 +434,7 @@ const Settings: React.FC = () => {
               type='button'
               onClick={handleExportData}
               disabled={exportingData || !user}
-              className='inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50'
+              className='btn-primary inline-flex min-h-11 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50'
             >
               <Download className='h-4 w-4' />
               <span>{exportingData ? 'Preparando exportación…' : 'Descargar mis datos'}</span>
@@ -606,7 +606,7 @@ const Settings: React.FC = () => {
             <button
               onClick={saveSettings}
               disabled={loading}
-              className='px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center space-x-2'
+              className='px-6 py-3 bg-[var(--mood-action)] text-white rounded-lg hover:bg-[var(--mood-action)] transition-colors disabled:opacity-50 flex items-center space-x-2'
             >
               <Save className='w-5 h-5' />
               <span>Guardar Configuración</span>

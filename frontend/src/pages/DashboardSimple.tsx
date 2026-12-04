@@ -170,7 +170,7 @@ const DashboardSimple: React.FC = () => {
                 </p>
                 <button
                   onClick={() => navigate('/journal')}
-                  className='touch-target mt-4 px-6 py-4 sm:px-8 sm:py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-xl hover:from-purple-700 hover:to-pink-700 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl'
+                  className='touch-target mt-4 px-6 py-4 sm:px-8 sm:py-4 editorial-solid text-white font-semibold rounded-xl   hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl'
                 >
                   ✍️ Escribir en el Diario
                 </button>
@@ -220,7 +220,7 @@ const DashboardSimple: React.FC = () => {
                         {entry.mood && (
                           <span className='text-xs'>{entry.mood <= 2 ? '😢' : entry.mood <= 3 ? '😐' : '😊'}</span>
                         )}
-                        <span className={`text-xs ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                        <span className={`text-xs ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                           Ver más →
                         </span>
                       </div>
@@ -233,7 +233,7 @@ const DashboardSimple: React.FC = () => {
                     <button
                       onClick={() => navigate('/journal')}
                       className={`text-sm font-medium ${
-                        isDarkMode ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'
+                        isDarkMode ? 'text-[var(--book-accent)] hover:text-[var(--book-accent)]' : 'text-[var(--book-accent)] hover:text-[var(--book-accent)]'
                       }`}
                     >
                       Ver todas las entradas ({journalEntries.length})

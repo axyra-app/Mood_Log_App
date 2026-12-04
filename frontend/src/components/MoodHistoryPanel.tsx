@@ -143,7 +143,7 @@ const MoodHistoryPanel: React.FC<MoodHistoryPanelProps> = ({ isDarkMode = false 
           </p>
           <button
             onClick={handleAddMood}
-            className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-200 flex items-center space-x-2 mx-auto"
+            className="editorial-solid text-white px-6 py-2 rounded-lg   transition-all duration-200 flex items-center space-x-2 mx-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Registrar Estado de Ánimo</span>
@@ -159,9 +159,9 @@ const MoodHistoryPanel: React.FC<MoodHistoryPanelProps> = ({ isDarkMode = false 
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-            isDarkMode ? 'bg-purple-600' : 'bg-purple-100'
+            isDarkMode ? 'bg-[var(--mood-action)]' : 'bg-[var(--editorial-panel)]'
           }`}>
-            <Heart className={`w-5 h-5 ${isDarkMode ? 'text-white' : 'text-purple-600'}`} />
+            <Heart className={`w-5 h-5 ${isDarkMode ? 'text-white' : 'text-[var(--book-accent)]'}`} />
           </div>
           <div>
             <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
@@ -178,8 +178,8 @@ const MoodHistoryPanel: React.FC<MoodHistoryPanelProps> = ({ isDarkMode = false 
             onClick={handleAddMood}
             className={`px-3 py-1 text-sm rounded-lg font-medium transition-colors ${
               isDarkMode
-                ? 'bg-purple-600 text-white hover:bg-purple-700'
-                : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                ? 'bg-[var(--mood-action)] text-white hover:bg-[var(--mood-action)]'
+                : 'bg-[var(--editorial-panel)] text-[var(--book-accent)] hover:bg-[var(--editorial-panel)]'
             }`}
           >
             <Plus className="w-4 h-4 inline mr-1" />
@@ -207,7 +207,6 @@ const MoodHistoryPanel: React.FC<MoodHistoryPanelProps> = ({ isDarkMode = false 
           <MoodHistoryCard
             key={moodLog.id}
             moodLog={moodLog}
-            isDarkMode={isDarkMode}
             onEdit={handleEditMood}
             onDelete={handleDeleteMood}
           />

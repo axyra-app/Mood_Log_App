@@ -205,7 +205,7 @@ const MoodFlowSimple: React.FC = () => {
     return (
       <div className={`min-h-screen flex items-center justify-center mood-canvas`}>
         <div className='flex flex-col items-center space-y-4'>
-          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600'></div>
+          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--editorial-control)]'></div>
           <p className={`text-lg font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Cargando...</p>
         </div>
       </div>
@@ -225,7 +225,7 @@ const MoodFlowSimple: React.FC = () => {
           <p className='mt-3 text-sm leading-6 text-gray-700 dark:text-gray-300'>Guardar registros requiere una autorización opcional separada. Puedes leer los detalles, decidir y retirarla más adelante desde Ajustes.</p>
           {sensitiveConsentStatus === 'error' && <p role='alert' className='mt-3 text-sm text-red-700'>No pudimos comprobar el estado. Comprueba tu conexión e inténtalo otra vez.</p>}
           <div className='mt-6 flex flex-wrap gap-3'>
-            <button type='button' onClick={() => navigate('/sensitive-data-consent', { state: { returnTo: '/mood-flow' } })} className='rounded-lg bg-purple-700 px-4 py-2.5 text-sm font-semibold text-white'>Revisar autorización</button>
+            <button type='button' onClick={() => navigate('/sensitive-data-consent', { state: { returnTo: '/mood-flow' } })} className='rounded-lg bg-[var(--mood-action)] px-4 py-2.5 text-sm font-semibold text-white'>Revisar autorización</button>
             {sensitiveConsentStatus === 'error' && <button type='button' onClick={() => void refreshSensitiveConsent()} className='rounded-lg border px-4 py-2.5 text-sm'>Reintentar</button>}
             <button type='button' onClick={() => navigate('/dashboard')} className='rounded-lg border px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200'>Volver</button>
           </div>
@@ -255,7 +255,7 @@ const MoodFlowSimple: React.FC = () => {
                 onClick={toggleDarkMode}
                 aria-label={isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'}
                 className={`touch-target rounded-lg p-2 ${
-                  isDarkMode ? 'text-yellow-400 hover:bg-gray-700' : 'text-gray-600 hover:bg-gray-100'
+                  isDarkMode ? 'text-[var(--book-accent)] hover:bg-gray-700' : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
                 {isDarkMode ? '☀️' : '🌙'}
@@ -266,8 +266,8 @@ const MoodFlowSimple: React.FC = () => {
                 onClick={() => navigate('/dashboard')}
                 className={`px-2 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm sm:text-base ${
                   isDarkMode 
-                    ? 'bg-purple-600 hover:bg-purple-700 text-white' 
-                    : 'bg-purple-500 hover:bg-purple-600 text-white'
+                    ? 'bg-[var(--mood-action)] hover:bg-[var(--mood-action)] text-white'
+                    : 'bg-[var(--mood-action)] hover:bg-[var(--mood-action)] text-white'
                 }`}
               >
                 <span>← Volver al tablero</span>
@@ -285,7 +285,7 @@ const MoodFlowSimple: React.FC = () => {
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step >= stepNumber
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-[var(--mood-action)] text-white'
                     : isDarkMode
                     ? 'bg-gray-700 text-gray-400'
                     : 'bg-gray-200 text-gray-500'
@@ -296,7 +296,7 @@ const MoodFlowSimple: React.FC = () => {
               {stepNumber < 4 && (
                 <div
                   className={`mx-1 h-1 w-5 sm:mx-2 sm:w-12 ${
-                    step > stepNumber ? 'bg-purple-600' : isDarkMode ? 'bg-gray-700' : 'bg-gray-200'
+                    step > stepNumber ? 'bg-[var(--mood-action)]' : isDarkMode ? 'bg-gray-700' : 'bg-gray-200'
                   }`}
                 />
               )}
@@ -319,7 +319,7 @@ const MoodFlowSimple: React.FC = () => {
         {step === 1 && (
           <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-xl p-8 border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>
             <div className="text-center mb-8">
-              <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-purple-600' : 'bg-purple-100'}`}>
+              <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-[var(--mood-action)]' : 'bg-[var(--editorial-panel)]'}`}>
                 <span className="text-2xl">😊</span>
               </div>
               <h2 className={`text-3xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-2`}>
@@ -340,15 +340,15 @@ const MoodFlowSimple: React.FC = () => {
                     currentMood === index + 1
                       ? 'diary-mood-choice-selected'
                       : isDarkMode
-                      ? 'border-gray-600 hover:border-purple-400 hover:bg-gray-700 hover:shadow-md'
-                      : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50 hover:shadow-md'
+                      ? 'border-gray-600 hover:border-[var(--editorial-control)] hover:bg-gray-700 hover:shadow-md'
+                      : 'border-gray-200 hover:border-[var(--editorial-control)] hover:bg-gray-50 hover:shadow-md'
                   }`}
                 >
                   <div className='text-xl'>{emoji}</div>
                   <div className={`text-sm font-medium leading-tight ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                     {moodLabels[index]}
                   </div>
-                  <div className={`ms-auto text-xs font-semibold ${isDarkMode ? 'text-purple-400' : 'text-purple-600'}`}>
+                  <div className={`ms-auto text-xs font-semibold ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                     {index + 1}/10
                   </div>
                 </button>
@@ -356,11 +356,11 @@ const MoodFlowSimple: React.FC = () => {
             </div>
             
             {currentMood && (
-              <div className={`text-center p-4 rounded-lg ${isDarkMode ? 'bg-purple-900/30 border border-purple-700' : 'bg-purple-50 border border-purple-200'}`}>
-                <p className={`text-lg font-semibold ${isDarkMode ? 'text-purple-300' : 'text-purple-700'}`}>
+              <div className={`text-center p-4 rounded-lg ${isDarkMode ? 'bg-[var(--editorial-panel)] border border-[var(--editorial-control)]' : 'bg-[var(--editorial-panel)] border border-[var(--editorial-control)]'}`}>
+                <p className={`text-lg font-semibold ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                   Seleccionaste: {moodLabels[currentMood - 1]} ({currentMood}/10)
                 </p>
-                <p className={`text-sm ${isDarkMode ? 'text-purple-400' : 'text-purple-600'}`}>
+                <p className={`text-sm ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                   ¡Perfecto! Ahora vamos a conocer más detalles
                 </p>
               </div>
@@ -389,7 +389,7 @@ const MoodFlowSimple: React.FC = () => {
                     isDarkMode
                       ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
                       : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
-                  } focus:ring-2 focus:ring-purple-500 focus:border-transparent`}
+                  } focus:ring-2 focus:ring-[var(--editorial-control)] focus:border-transparent`}
                 />
               </div>
               <div className='flex justify-between'>
@@ -433,7 +433,7 @@ const MoodFlowSimple: React.FC = () => {
                       onClick={() => toggleActivity(activity)}
                       className={`p-3 rounded-lg text-sm font-medium transition-all ${
                         activities.includes(activity)
-                          ? 'bg-purple-600 text-white'
+                          ? 'bg-[var(--mood-action)] text-white'
                           : isDarkMode
                           ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -457,7 +457,7 @@ const MoodFlowSimple: React.FC = () => {
                       onClick={() => toggleEmotion(emotion)}
                       className={`p-3 rounded-lg text-sm font-medium transition-all ${
                         emotions.includes(emotion)
-                          ? 'bg-purple-600 text-white'
+                          ? 'bg-[var(--mood-action)] text-white'
                           : isDarkMode
                           ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -536,7 +536,7 @@ const MoodFlowSimple: React.FC = () => {
                 </button>
                 <button
                   onClick={handleAdditionalDetailsSubmit}
-                  className='px-6 py-3 rounded-lg font-medium bg-purple-600 text-white hover:bg-purple-700'
+                  className='px-6 py-3 rounded-lg font-medium bg-[var(--mood-action)] text-white hover:bg-[var(--mood-action)]'
                 >
                   Continuar →
                 </button>
@@ -597,7 +597,7 @@ const MoodFlowSimple: React.FC = () => {
                   onClick={handleSubmit}
                   disabled={loading}
                   className={`px-6 py-3 rounded-lg font-medium ${
-                    loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
+                    loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-[var(--mood-action)] text-white hover:bg-[var(--mood-action)]'
                   }`}
                 >
                   {loading ? 'Guardando...' : 'Guardar registro'}
@@ -620,11 +620,11 @@ const MoodFlowSimple: React.FC = () => {
 
             <div className='space-y-4'>
               <div
-                className={`p-4 rounded-lg ${isDarkMode ? 'bg-green-900/20' : 'bg-green-50'} border ${
-                  isDarkMode ? 'border-green-800' : 'border-green-200'
+                className={`p-4 rounded-lg ${isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'} border ${
+                  isDarkMode ? 'border-[var(--editorial-control)]' : 'border-[var(--editorial-control)]'
                 }`}
               >
-                <h4 className={`font-medium ${isDarkMode ? 'text-green-300' : 'text-green-800'}`}>
+                <h4 className={`font-medium ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                   📊 Análisis de tu Estado de Ánimo
                 </h4>
                 <div className='mt-2 space-y-2'>
@@ -659,7 +659,7 @@ const MoodFlowSimple: React.FC = () => {
                   type='button'
                   onClick={handleAnalyzeMood}
                   disabled={analyzing || !aiDataConsent}
-                  className='px-4 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50'
+                  className='px-4 py-2 rounded-lg bg-[var(--mood-action)] text-white hover:bg-[var(--mood-action)] disabled:opacity-50'
                 >
                   {analyzing ? 'Analizando...' : 'Solicitar reflexión con IA'}
                 </button>
@@ -668,11 +668,11 @@ const MoodFlowSimple: React.FC = () => {
               {/* Análisis 3: Análisis de Reflexión Personal (Texto) */}
               {aiAnalysis?.textualAnalysis && (
                 <div
-                  className={`p-4 rounded-lg ${isDarkMode ? 'bg-blue-900/20' : 'bg-blue-50'} border ${
-                    isDarkMode ? 'border-blue-800' : 'border-blue-200'
+                  className={`p-4 rounded-lg ${isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'} border ${
+                    isDarkMode ? 'border-[var(--editorial-control)]' : 'border-[var(--editorial-control)]'
                   }`}
                 >
-                  <h4 className={`font-semibold text-base mb-2 ${isDarkMode ? 'text-blue-300' : 'text-blue-800'}`}>
+                  <h4 className={`font-semibold text-base mb-2 ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                     📝 {aiAnalysis.textualAnalysis.title}
                   </h4>
                   <p className={`text-sm mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
@@ -682,12 +682,12 @@ const MoodFlowSimple: React.FC = () => {
                   {/* Insights */}
                   {aiAnalysis.textualAnalysis.insights.length > 0 && (
                     <div className="mb-3">
-                      <h5 className={`font-medium text-sm mb-2 ${isDarkMode ? 'text-blue-200' : 'text-blue-700'}`}>
+                      <h5 className={`font-medium text-sm mb-2 ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                         Insights:
                       </h5>
                       <div className="space-y-1">
                         {aiAnalysis.textualAnalysis.insights.map((insight, index) => (
-                          <div key={index} className={`p-2 rounded ${isDarkMode ? 'bg-gray-700/50' : 'bg-white'} border-l-2 border-blue-400`}>
+                          <div key={index} className={`p-2 rounded ${isDarkMode ? 'bg-gray-700/50' : 'bg-white'} border-l-2 border-[var(--editorial-control)]`}>
                             <p className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                               💡 {insight}
                             </p>
@@ -700,12 +700,12 @@ const MoodFlowSimple: React.FC = () => {
                   {/* Recomendaciones */}
                   {aiAnalysis.textualAnalysis.recommendations.length > 0 && (
                     <div>
-                      <h5 className={`font-medium text-sm mb-2 ${isDarkMode ? 'text-blue-200' : 'text-blue-700'}`}>
+                      <h5 className={`font-medium text-sm mb-2 ${isDarkMode ? 'text-[var(--book-accent)]' : 'text-[var(--book-accent)]'}`}>
                         Recomendaciones:
                       </h5>
                       <div className="space-y-1">
                         {aiAnalysis.textualAnalysis.recommendations.map((recommendation, index) => (
-                          <div key={index} className={`p-2 rounded ${isDarkMode ? 'bg-gray-700/50' : 'bg-white'} border-l-2 border-blue-400`}>
+                          <div key={index} className={`p-2 rounded ${isDarkMode ? 'bg-gray-700/50' : 'bg-white'} border-l-2 border-[var(--editorial-control)]`}>
                             <p className={`text-xs ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                               → {recommendation}
                             </p>
@@ -720,12 +720,12 @@ const MoodFlowSimple: React.FC = () => {
               {/* Recomendaciones generales (si no hay análisis específicos) */}
               {analyzing && (
                 <div
-                  className={`p-4 rounded-lg ${isDarkMode ? 'bg-blue-900/20' : 'bg-blue-50'} border ${
-                    isDarkMode ? 'border-blue-800' : 'border-blue-200'
+                  className={`p-4 rounded-lg ${isDarkMode ? 'bg-[var(--editorial-panel)]' : 'bg-[var(--editorial-panel)]'} border ${
+                    isDarkMode ? 'border-[var(--editorial-control)]' : 'border-[var(--editorial-control)]'
                   }`}
                 >
                   <div className="flex items-center space-x-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[var(--editorial-control)]"></div>
                     <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                       Generando análisis personalizados...
                     </p>
@@ -738,7 +738,7 @@ const MoodFlowSimple: React.FC = () => {
               <div className='flex justify-center pt-4'>
                 <button
                   onClick={handleBackToDashboard}
-                  className='px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:scale-105 transition-transform duration-200 font-medium'
+                  className='px-6 py-3 editorial-solid text-white rounded-lg hover:scale-105 transition-transform duration-200 font-medium'
                 >
                   🏠 Ir al tablero
                 </button>

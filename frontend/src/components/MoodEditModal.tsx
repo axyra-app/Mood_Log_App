@@ -81,21 +81,7 @@ const MoodEditModal: React.FC<MoodEditModalProps> = ({
     return '😢';
   };
 
-  const getMoodColor = (mood: number) => {
-    if (mood >= 9) return 'text-green-600';
-    if (mood >= 7) return 'text-blue-600';
-    if (mood >= 5) return 'text-yellow-600';
-    if (mood >= 3) return 'text-orange-600';
-    return 'text-red-600';
-  };
 
-  const getMoodBackground = (mood: number) => {
-    if (mood >= 9) return isDarkMode ? 'bg-green-900/30' : 'bg-green-50';
-    if (mood >= 7) return isDarkMode ? 'bg-blue-900/30' : 'bg-blue-50';
-    if (mood >= 5) return isDarkMode ? 'bg-yellow-900/30' : 'bg-yellow-50';
-    if (mood >= 3) return isDarkMode ? 'bg-orange-900/30' : 'bg-orange-50';
-    return isDarkMode ? 'bg-red-900/30' : 'bg-red-50';
-  };
 
   if (!isOpen || !moodLog) return null;
 
@@ -137,11 +123,11 @@ const MoodEditModal: React.FC<MoodEditModalProps> = ({
         {/* Content */}
         <div className="p-6 space-y-6">
           {/* Estado de ánimo principal */}
-          <div className={`p-4 rounded-lg ${getMoodBackground(formData.mood)}`}>
+          <div className="p-4 editorial-mood-score">
             <div className="flex items-center space-x-3 mb-4">
               <span className="text-3xl">{getMoodEmoji(formData.mood)}</span>
               <div>
-                <h4 className={`text-lg font-semibold ${getMoodColor(formData.mood)}`}>
+                <h4 className="text-lg font-semibold text-[var(--editorial-title)]">
                   Estado de Ánimo: {formData.mood}/10
                 </h4>
                 <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
@@ -155,12 +141,9 @@ const MoodEditModal: React.FC<MoodEditModalProps> = ({
               max="10"
               value={formData.mood}
               onChange={(e) => setFormData({ ...formData, mood: parseInt(e.target.value) })}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              style={{
-                background: `linear-gradient(to right, #ef4444 0%, #f59e0b 25%, #eab308 50%, #22c55e 75%, #16a34a 100%)`
-              }}
+              className="editorial-range w-full" aria-label="Estado de ánimo"
             />
-            <div className="flex justify-between text-xs text-gray-500 mt-1">
+            <div className="flex justify-between text-xs text-[var(--mood-text-muted)] mt-1">
               <span>😢 Muy mal</span>
               <span>😊 Excelente</span>
             </div>

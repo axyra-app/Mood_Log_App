@@ -280,35 +280,31 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
 
               {/* AI Analysis */}
               {aiAnalysis && showAIAnalysis && (
-                <div className="p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                <div className="editorial-analysis">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2">
-                      <Lightbulb className="w-5 h-5 text-purple-600" />
-                      <h3 className="font-semibold text-purple-800">Análisis de IA</h3>
+                      <Lightbulb className="w-5 h-5" />
+                      <h3 className="font-semibold">Análisis de IA</h3>
                     </div>
                     <button
                       onClick={() => setShowAIAnalysis(false)}
-                      className="text-purple-400 hover:text-purple-600"
+                      className="editorial-icon" aria-label="Ocultar análisis"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="text-gray-700">
+                  <div>
                     {typeof aiAnalysis === 'string' ? (
                       <p className="whitespace-pre-wrap">{aiAnalysis}</p>
                     ) : (
                       <div className="space-y-3">
                         <div>
-                          <h4 className="font-semibold text-purple-700 mb-1">Resumen:</h4>
+                          <h4 className="font-semibold mb-1">Resumen:</h4>
                           <p>{aiAnalysis?.summary || 'Análisis generado'}</p>
                         </div>
                         <div>
-                          <h4 className="font-semibold text-purple-700 mb-1">Sentimiento:</h4>
-                          <span className={`px-2 py-1 rounded-full text-sm ${
-                            (aiAnalysis?.sentiment || 'neutral') === 'positive' ? 'bg-green-100 text-green-800' :
-                            (aiAnalysis?.sentiment || 'neutral') === 'negative' ? 'bg-red-100 text-red-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
+                          <h4 className="font-semibold mb-1">Sentimiento:</h4>
+                          <span className="editorial-tag">
                             {(aiAnalysis?.sentiment || 'neutral') === 'positive' ? 'Positivo' :
                              (aiAnalysis?.sentiment || 'neutral') === 'negative' ? 'Negativo' : 'Neutral'}
                           </span>
@@ -321,10 +317,10 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
                             : [];
                           return themes.length > 0 ? (
                             <div>
-                              <h4 className="font-semibold text-purple-700 mb-1">Temas:</h4>
+                              <h4 className="font-semibold mb-1">Temas:</h4>
                               <div className="flex flex-wrap gap-1">
                                 {themes.map((theme: string, index: number) => (
-                                  <span key={index} className="px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
+                                  <span key={index} className="editorial-tag">
                                     {theme}
                                   </span>
                                 ))}
@@ -340,7 +336,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
                             : [];
                           return insights.length > 0 ? (
                             <div>
-                              <h4 className="font-semibold text-purple-700 mb-1">Insights:</h4>
+                              <h4 className="font-semibold mb-1">Insights:</h4>
                               <ul className="list-disc list-inside space-y-1">
                                 {insights.map((insight: string, index: number) => (
                                   <li key={index}>{insight}</li>
@@ -357,7 +353,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
                             : [];
                           return recommendations.length > 0 ? (
                             <div>
-                              <h4 className="font-semibold text-purple-700 mb-1">Recomendaciones:</h4>
+                              <h4 className="font-semibold mb-1">Recomendaciones:</h4>
                               <ul className="list-disc list-inside space-y-1">
                                 {recommendations.map((recommendation: string, index: number) => (
                                   <li key={index}>{recommendation}</li>

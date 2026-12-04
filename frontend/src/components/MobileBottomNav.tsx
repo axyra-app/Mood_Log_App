@@ -43,11 +43,9 @@ const MobileBottomNav = () => {
             key={to}
             to={to}
             aria-current={isCurrent ? 'page' : undefined}
-            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 ${
-              isCurrent ? 'text-purple-700 dark:text-purple-300' : 'text-gray-500 dark:text-gray-400'
-            }`}
+            className='editorial-nav-link'
           >
-            <span className={`flex h-8 w-12 items-center justify-center rounded-2xl transition-colors ${isCurrent ? 'bg-purple-100 dark:bg-purple-900/40' : ''}`}>
+            <span className='editorial-nav-icon'>
               <Icon aria-hidden='true' className='h-5 w-5' strokeWidth={isCurrent ? 2.4 : 1.9} />
             </span>
             <span className='max-w-full truncate'>{label}</span>

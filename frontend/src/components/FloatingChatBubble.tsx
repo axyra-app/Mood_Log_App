@@ -1,5 +1,5 @@
 import { useAiPermission } from '../hooks/useAiPermission';
-import { Heart, MessageCircle, Minimize2, Send, Sparkles, User, X } from 'lucide-react';
+import { Heart, Minimize2, Send, Sparkles, User, X } from 'lucide-react';
 import React, { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { hasCurrentAdultEligibility, useAuth } from '../contexts/AuthContext';
@@ -146,7 +146,7 @@ const FloatingChatBubble: React.FC = () => {
       className={
         isMobileSheetOpen
           ? 'fixed inset-0 z-50 flex items-end bg-gray-950/35 sm:inset-auto sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:right-6 sm:block sm:bg-transparent'
-          : 'mia-dock fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 sm:right-6'
+          : `mia-dock ${isMinimized ? 'mia-dock-minimized' : 'mia-dock-launcher'}`
       }
     >
       {!isOpen ? (
@@ -154,16 +154,12 @@ const FloatingChatBubble: React.FC = () => {
           type='button'
           onClick={() => setIsOpen(true)}
           aria-label='Abrir chat con MIA para hablar sobre tu estado de ánimo'
-          className='group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 p-2 sm:px-4 sm:py-3 text-white shadow-xl shadow-violet-900/20 ring-1 ring-white/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300'
+          className='mia-launcher'
         >
-          <span className='flex h-9 w-9 items-center justify-center rounded-full bg-white/15'>
+          <span className='flex items-center justify-center'>
             <Heart className='h-5 w-5' aria-hidden='true' />
           </span>
-          <span className='hidden pr-1 text-left sm:block'>
-            <span className='block text-sm font-bold leading-4'>MIA</span>
-            <span className='mt-0.5 block text-[11px] leading-4 text-white/85'>Hablemos de tu ánimo</span>
-          </span>
-          <MessageCircle className='ml-1 hidden h-4 w-4 text-white/80 transition-transform group-hover:translate-x-0.5 sm:block' aria-hidden='true' />
+          <span className='text-[11px] font-semibold leading-none'>MIA</span>
         </button>
       ) : (
         <>
@@ -185,20 +181,19 @@ const FloatingChatBubble: React.FC = () => {
               isDarkMode ? 'border-gray-700 bg-gray-900 text-gray-100' : 'border-gray-200 bg-white text-gray-900'
             }`}
           >
-          <header className='relative flex items-center justify-between bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-4 text-white'>
-            <div className='absolute inset-x-0 top-0 h-px bg-white/30' />
+          <header className='mia-header flex items-center justify-between px-3 py-2'>
             <div className='flex min-w-0 items-center gap-3'>
-              <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25'>
+              <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--mood-surface-muted)] ring-1 ring-white/25'>
                 <Heart className='h-5 w-5' aria-hidden='true' />
               </div>
               <div className='min-w-0'>
                 <div className='flex items-center gap-2'>
                   <h2 className='text-base font-bold tracking-wide'>MIA</h2>
-                  <span className='rounded-full bg-white/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white/90'>
+                  <span className='rounded-full bg-[var(--mood-surface-muted)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--mood-text)]'>
                     IA
                   </span>
                 </div>
-                <p className='mt-0.5 truncate text-xs text-white/85'>Un espacio para tu bienestar emocional</p>
+                <p className='mt-0.5 truncate text-xs text-[var(--mood-text-muted)]'>Un espacio para tu bienestar emocional</p>
               </div>
             </div>
             <div className='ml-2 flex shrink-0 items-center gap-1'>
@@ -206,7 +201,7 @@ const FloatingChatBubble: React.FC = () => {
                 type='button'
                 onClick={() => setIsMinimized((minimized) => !minimized)}
                 aria-label={isMinimized ? 'Expandir chat' : 'Minimizar chat'}
-                className='rounded-xl p-2 text-white/85 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
+                className='editorial-icon'
               >
                 <Minimize2 className='h-4 w-4' aria-hidden='true' />
               </button>
@@ -217,7 +212,7 @@ const FloatingChatBubble: React.FC = () => {
                   setIsMinimized(false);
                 }}
                 aria-label='Cerrar chat'
-                className='rounded-xl p-2 text-white/85 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
+                className='editorial-icon'
               >
                 <X className='h-4 w-4' aria-hidden='true' />
               </button>
@@ -230,10 +225,10 @@ const FloatingChatBubble: React.FC = () => {
                 className={`flex items-start gap-2 border-b px-4 py-2 text-[11px] leading-relaxed ${
                   isDarkMode
                     ? 'border-gray-800 bg-gray-950/60 text-gray-400'
-                    : 'border-violet-100 bg-violet-50/70 text-gray-600'
+                    : 'border-[var(--editorial-control)] bg-[var(--editorial-panel)] text-gray-600'
                 }`}
               >
-                <Sparkles className='mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-500' aria-hidden='true' />
+                <Sparkles className='mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--book-accent)]' aria-hidden='true' />
                 <p>MIA es una IA para autorreflexión, no atención clínica. Mood Log no guarda el historial de esta conversación.</p>
               </div>
 
@@ -247,14 +242,14 @@ const FloatingChatBubble: React.FC = () => {
                     className={`flex items-end gap-2 ${chatMessage.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     {chatMessage.sender === 'ai' && (
-                      <div className='flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-sm'>
+                      <div className='flex h-7 w-7 shrink-0 items-center justify-center rounded-xl editorial-solid text-white shadow-sm'>
                         <Heart className='h-3.5 w-3.5' aria-hidden='true' />
                       </div>
                     )}
                     <div
                       className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 ${
                         chatMessage.sender === 'user'
-                          ? 'rounded-br-md bg-violet-600 text-white'
+                          ? 'rounded-br-md bg-[var(--mood-action)] text-white'
                           : isDarkMode
                             ? 'rounded-bl-md border border-gray-700 bg-gray-800 text-gray-100'
                             : 'rounded-bl-md border border-gray-200 bg-white text-gray-800 shadow-sm'
@@ -263,7 +258,7 @@ const FloatingChatBubble: React.FC = () => {
                       <p className='whitespace-pre-wrap break-words text-sm leading-relaxed'>{chatMessage.message}</p>
                       <time
                         className={`mt-1.5 block text-right text-[10px] ${
-                          chatMessage.sender === 'user' ? 'text-violet-100/80' : 'text-gray-400'
+                          chatMessage.sender === 'user' ? 'text-[var(--mood-action-text)]' : 'text-[var(--mood-text-muted)]'
                         }`}
                       >
                         {chatMessage.timestamp.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
@@ -284,10 +279,10 @@ const FloatingChatBubble: React.FC = () => {
                         key={suggestion}
                         type='button'
                         onClick={() => setMessage(suggestion)}
-                        className={`rounded-full border px-3 py-2 text-left text-xs transition hover:border-violet-300 hover:text-violet-700 ${
+                        className={`rounded-full border px-3 py-2 text-left text-xs transition hover:border-[var(--editorial-control)] hover:text-[var(--book-accent)] ${
                           isDarkMode
-                            ? 'border-gray-700 bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-violet-300'
-                            : 'border-gray-200 bg-white text-gray-600 hover:bg-violet-50'
+                            ? 'border-gray-700 bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-[var(--book-accent)]'
+                            : 'border-gray-200 bg-white text-gray-600 hover:bg-[var(--editorial-panel)]'
                         }`}
                       >
                         {suggestion}
@@ -298,13 +293,13 @@ const FloatingChatBubble: React.FC = () => {
 
                 {isLoading && (
                   <div className='flex items-end gap-2' aria-label='MIA está escribiendo'>
-                    <div className='flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white'>
+                    <div className='flex h-7 w-7 shrink-0 items-center justify-center rounded-xl editorial-solid text-white'>
                       <Heart className='h-3.5 w-3.5' aria-hidden='true' />
                     </div>
                     <div className={`flex gap-1 rounded-2xl rounded-bl-md px-4 py-3 ${isDarkMode ? 'bg-gray-800' : 'bg-white shadow-sm'}`}>
-                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-violet-400' />
-                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:120ms]' />
-                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:240ms]' />
+                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--editorial-panel)]' />
+                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--editorial-panel)] [animation-delay:120ms]' />
+                      <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--editorial-panel)] [animation-delay:240ms]' />
                     </div>
                   </div>
                 )}
@@ -333,8 +328,8 @@ const FloatingChatBubble: React.FC = () => {
                   <span>Autorizo enviar los mensajes que decida enviar en MIA a Groq para generar respuestas. Mis mensajes pueden revelar datos sensibles sobre mi salud o estado de ánimo. {GROQ_RETENTION_DISCLOSURE} Este dispositivo recuerda mi permiso y puedo retirarlo en Configuración.</span>
                 </label>
                 )}
-                <div className={`flex items-end gap-2 rounded-2xl border p-1.5 focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-100 ${
-                  isDarkMode ? 'border-gray-700 bg-gray-800 focus-within:ring-violet-900/40' : 'border-gray-200 bg-gray-50'
+                <div className={`flex items-end gap-2 rounded-2xl border p-1.5 focus-within:border-[var(--editorial-control)] focus-within:ring-2 focus-within:ring-[var(--editorial-control)] ${
+                  isDarkMode ? 'border-gray-700 bg-gray-800 focus-within:ring-[var(--editorial-control)]' : 'border-gray-200 bg-gray-50'
                 }`}>
                   <textarea
                     ref={inputRef}
@@ -353,12 +348,12 @@ const FloatingChatBubble: React.FC = () => {
                     type='submit'
                     disabled={!message.trim() || isLoading || !aiDataConsent}
                     aria-label='Enviar mensaje a MIA'
-                    className='mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-500'
+                    className='mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mood-action)] text-white transition hover:bg-[var(--mood-action)] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-500'
                   >
                     <Send className='h-4 w-4' aria-hidden='true' />
                   </button>
                 </div>
-                <p className={`mt-2 text-center text-[10px] ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
+                <p className='mt-2 text-center text-[10px] text-[var(--mood-text-muted)]'>
                   MIA acompaña tu reflexión; no reemplaza ayuda profesional ni servicios de emergencia.
                 </p>
               </form>

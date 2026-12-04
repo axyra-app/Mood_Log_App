@@ -278,8 +278,8 @@ const LoginSimple: React.FC = () => {
                 disabled={loading}
                 className={`touch-target w-full mobile-button rounded-xl font-black uppercase tracking-wider transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${
                   isDarkMode
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:shadow-2xl hover:shadow-purple-500/50'
-                    : 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-2xl hover:shadow-purple-500/50'
+                    ? 'editorial-solid text-white'
+                    : 'editorial-solid text-white'
                 }`}
               >
                 {loading ? 'INICIANDO...' : 'INICIAR SESIÓN'}
@@ -325,7 +325,7 @@ const LoginSimple: React.FC = () => {
               <Link
                 to='/forgot-password'
                 className={`block text-xs sm:text-sm font-semibold transition-colors duration-300 hover:underline ${
-                  isDarkMode ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-500'
+                  isDarkMode ? 'text-[var(--book-accent)] hover:text-[var(--book-accent)]' : 'text-[var(--book-accent)] hover:text-[var(--book-accent)]'
                 }`}
               >
                 ¿Olvidaste tu contraseña?
@@ -339,7 +339,7 @@ const LoginSimple: React.FC = () => {
                 <Link
                   to='/register'
                   className={`font-bold transition-colors duration-300 hover:underline ${
-                    isDarkMode ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-500'
+                    isDarkMode ? 'text-[var(--book-accent)] hover:text-[var(--book-accent)]' : 'text-[var(--book-accent)] hover:text-[var(--book-accent)]'
                   }`}
                 >
                   REGISTRARSE

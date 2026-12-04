@@ -25,7 +25,8 @@
     "verify:pwa": "node scripts/verifyPwaBuild.mjs",
     "vercel-build": "npm run build",
     "test:design": "playwright test --config playwright.design.config.ts",
-    "test:push:local": "node --experimental-strip-types --test tests/api/push-reminders-emulator.local.mjs"
+    "test:push:local": "node --experimental-strip-types --test tests/api/push-reminders-emulator.local.mjs",
+    "test:editorial": "playwright test --config playwright.editorial.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

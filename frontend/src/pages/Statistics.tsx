@@ -216,7 +216,7 @@ const Statistics: React.FC = () => {
   const getTrendIcon = (trend: string) => {
     switch (trend) {
       case 'improving':
-        return <TrendingUp className='w-5 h-5 text-green-500' />;
+        return <TrendingUp className='w-5 h-5 text-[var(--book-accent)]' />;
       case 'declining':
         return <TrendingDown className='w-5 h-5 text-red-500' />;
       default:
@@ -238,7 +238,7 @@ const Statistics: React.FC = () => {
   const getTrendColor = (trend: string) => {
     switch (trend) {
       case 'improving':
-        return 'text-green-600 bg-green-50 border-green-200';
+        return 'text-[var(--book-accent)] bg-[var(--editorial-panel)] border-[var(--editorial-control)]';
       case 'declining':
         return 'text-red-600 bg-red-50 border-red-200';
       default:
@@ -247,10 +247,10 @@ const Statistics: React.FC = () => {
   };
 
   const getMoodLevel = (mood: number) => {
-    if (mood >= 8) return { level: 'Excelente', color: 'text-green-600', icon: '😊' };
-    if (mood >= 6) return { level: 'Bueno', color: 'text-blue-600', icon: '😌' };
-    if (mood >= 4) return { level: 'Regular', color: 'text-yellow-600', icon: '😐' };
-    if (mood >= 2) return { level: 'Bajo', color: 'text-orange-600', icon: '😔' };
+    if (mood >= 8) return { level: 'Excelente', color: 'text-[var(--book-accent)]', icon: '😊' };
+    if (mood >= 6) return { level: 'Bueno', color: 'text-[var(--book-accent)]', icon: '😌' };
+    if (mood >= 4) return { level: 'Regular', color: 'text-[var(--book-accent)]', icon: '😐' };
+    if (mood >= 2) return { level: 'Bajo', color: 'text-[var(--book-accent)]', icon: '😔' };
     return { level: 'Muy Bajo', color: 'text-red-600', icon: '😢' };
   };
 
@@ -260,7 +260,7 @@ const Statistics: React.FC = () => {
     return (
       <div className='min-h-screen mood-canvas flex items-center justify-center'>
         <div className='text-center'>
-          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500 mx-auto mb-4'></div>
+          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--editorial-control)] mx-auto mb-4'></div>
           <p className='text-gray-600'>Cargando estadísticas...</p>
         </div>
       </div>
@@ -283,7 +283,7 @@ const Statistics: React.FC = () => {
                   onClick={() => setTimeRange(range)}
                   className={`min-h-10 rounded-md px-2 text-xs font-medium transition-colors sm:min-h-9 sm:px-3 sm:text-sm ${
                     timeRange === range 
-                      ? 'bg-white dark:bg-gray-600 text-purple-600 dark:text-purple-400 shadow-sm' 
+                      ? 'bg-white dark:bg-gray-600 text-[var(--book-accent)] dark:text-[var(--book-accent)] shadow-sm'
                       : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
@@ -295,7 +295,7 @@ const Statistics: React.FC = () => {
             <button 
               onClick={exportStatistics}
               disabled={exportingPdf || periodLoading || Boolean(periodError)}
-              className='flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-purple-600 px-4 text-sm text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:w-auto sm:text-base'
+              className='flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--mood-action)] px-4 text-sm text-white transition-colors hover:bg-[var(--mood-action)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:w-auto sm:text-base'
             >
               <Download className='w-4 h-4' />
               <span>{exportingPdf ? 'Preparando PDF…' : 'Exportar'}</span>
@@ -334,8 +334,8 @@ const Statistics: React.FC = () => {
                   {periodStats.totalMoodLogs ? `${moodLevel.icon} ${moodLevel.level}` : 'Sin registros'}
                 </p>
               </div>
-              <div className='w-12 h-12 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center'>
-                <Heart className='w-6 h-6 text-purple-600 dark:text-purple-400' />
+              <div className='w-12 h-12 bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
+                <Heart className='w-6 h-6 text-[var(--book-accent)] dark:text-[var(--book-accent)]' />
               </div>
             </div>
           </div>
@@ -347,8 +347,8 @@ const Statistics: React.FC = () => {
                 <p className='text-3xl font-bold text-gray-900 dark:text-white'>{periodStats.totalMoodLogs}</p>
                 <p className='text-sm text-gray-500 dark:text-gray-400'>En este período</p>
               </div>
-              <div className='w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center'>
-                <Activity className='w-6 h-6 text-blue-600 dark:text-blue-400' />
+              <div className='w-12 h-12 bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
+                <Activity className='w-6 h-6 text-[var(--book-accent)] dark:text-[var(--book-accent)]' />
               </div>
             </div>
           </div>
@@ -360,8 +360,8 @@ const Statistics: React.FC = () => {
                 <p className='text-3xl font-bold text-gray-900 dark:text-white'>{periodStats.streak}</p>
                 <p className='text-sm text-gray-500 dark:text-gray-400'>Días consecutivos</p>
               </div>
-              <div className='w-12 h-12 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center'>
-                <Award className='w-6 h-6 text-green-600 dark:text-green-400' />
+              <div className='w-12 h-12 bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
+                <Award className='w-6 h-6 text-[var(--book-accent)] dark:text-[var(--book-accent)]' />
               </div>
             </div>
           </div>
@@ -377,8 +377,8 @@ const Statistics: React.FC = () => {
                   </span>
                 </div>
               </div>
-              <div className='w-12 h-12 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center'>
-                <Target className='w-6 h-6 text-orange-600 dark:text-orange-400' />
+              <div className='w-12 h-12 bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
+                <Target className='w-6 h-6 text-[var(--book-accent)] dark:text-[var(--book-accent)]' />
               </div>
             </div>
           </div>
@@ -388,7 +388,7 @@ const Statistics: React.FC = () => {
         <section className='mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:mb-8 sm:p-6' aria-labelledby='analysis-heading'>
           <div className='mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
             <div className='flex min-w-0 items-center gap-3'>
-              <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-purple-500 to-pink-500'>
+              <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl editorial-solid '>
                 <span className='text-lg text-white' aria-hidden='true'>🧠</span>
               </div>
               <div className='min-w-0'>
@@ -400,7 +400,7 @@ const Statistics: React.FC = () => {
             <button
               onClick={generateAIAnalysis}
               disabled={analyzing || !aiDataConsent || periodLogs.length === 0 || Boolean(periodError)}
-              className='flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 text-sm font-semibold text-white transition hover:from-purple-700 hover:to-pink-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto'
+              className='flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg editorial-solid px-4 py-2 text-sm font-semibold text-white transition   disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto'
             >
               {analyzing ? (
                 <span className='h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white' aria-hidden='true' />
@@ -431,8 +431,8 @@ const Statistics: React.FC = () => {
           )}
 
           {analyzing ? (
-            <div className='rounded-lg bg-purple-50/70 px-4 py-10 text-center dark:bg-purple-950/20' role='status' aria-live='polite'>
-              <div className='mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-purple-200 border-t-purple-600 dark:border-purple-900 dark:border-t-purple-300' />
+            <div className='rounded-lg bg-[var(--editorial-panel)] px-4 py-10 text-center dark:bg-[var(--editorial-panel)]' role='status' aria-live='polite'>
+              <div className='mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-[var(--editorial-control)] border-t-purple-600 dark:border-[var(--editorial-control)] dark:border-t-purple-300' />
               <p className='font-medium text-gray-800 dark:text-gray-100'>Preparando tu reflexión</p>
               <p className='mt-1 text-sm text-gray-600 dark:text-gray-400'>Estamos organizando los registros del período de forma segura.</p>
             </div>
@@ -440,8 +440,8 @@ const Statistics: React.FC = () => {
             <div className='space-y-5 sm:space-y-6'>
               {/* Resumen Principal */}
               {aiAnalysis.summary && (
-                <div className='rounded-xl border border-purple-200 bg-gradient-to-br from-purple-50 to-pink-50 p-4 dark:border-purple-900 dark:from-purple-950/50 dark:to-pink-950/30 sm:p-5'>
-                  <h3 className='mb-2 flex items-center font-semibold text-purple-900 dark:text-purple-200'>
+                <div className='rounded-xl border border-[var(--editorial-control)] editorial-solid p-4 dark:border-[var(--editorial-control)]   sm:p-5'>
+                  <h3 className='mb-2 flex items-center font-semibold text-[var(--book-accent)] dark:text-[var(--book-accent)]'>
                     <Info className='w-4 h-4 mr-2' />
                     Resumen de los registros
                   </h3>
@@ -453,13 +453,13 @@ const Statistics: React.FC = () => {
               {aiAnalysis.patterns.length > 0 && (
                 <div>
                   <h3 className='mb-3 flex items-center font-semibold text-gray-900 dark:text-white'>
-                    <TrendingUp className='w-5 h-5 mr-2 text-blue-500' />
+                    <TrendingUp className='w-5 h-5 mr-2 text-[var(--book-accent)]' />
                     Patrones observados
                   </h3>
                   <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
                     {aiAnalysis.patterns.map((pattern, index) => (
-                      <div key={`${index}-${pattern}`} className='rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/30'>
-                        <p className='text-sm leading-relaxed text-blue-900 dark:text-blue-200'>{pattern}</p>
+                      <div key={`${index}-${pattern}`} className='rounded-lg border border-[var(--editorial-control)] bg-[var(--editorial-panel)] p-3 dark:border-[var(--editorial-control)] dark:bg-[var(--editorial-panel)]'>
+                        <p className='text-sm leading-relaxed text-[var(--book-accent)] dark:text-[var(--book-accent)]'>{pattern}</p>
                       </div>
                     ))}
                   </div>
@@ -470,17 +470,17 @@ const Statistics: React.FC = () => {
               {aiAnalysis.insights.length > 0 && (
                 <div>
                   <h3 className='mb-3 flex items-center font-semibold text-gray-900 dark:text-white'>
-                    <CheckCircle className='w-5 h-5 mr-2 text-green-500' />
+                    <CheckCircle className='w-5 h-5 mr-2 text-[var(--book-accent)]' />
                     Observaciones clave
                   </h3>
                   <div className='space-y-2'>
                     {aiAnalysis.insights.map((insight, index) => (
                       <div
                         key={`${index}-${insight}`}
-                        className='flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/30'
+                        className='flex items-start gap-3 rounded-lg border border-[var(--editorial-control)] bg-[var(--editorial-panel)] p-3 dark:border-[var(--editorial-control)] dark:bg-[var(--editorial-panel)]'
                       >
-                        <CheckCircle className='w-4 h-4 text-green-500 mt-0.5 flex-shrink-0' />
-                        <p className='text-sm leading-relaxed text-green-900 dark:text-green-200'>{insight}</p>
+                        <CheckCircle className='w-4 h-4 text-[var(--book-accent)] mt-0.5 flex-shrink-0' />
+                        <p className='text-sm leading-relaxed text-[var(--book-accent)] dark:text-[var(--book-accent)]'>{insight}</p>
                       </div>
                     ))}
                   </div>
@@ -491,18 +491,18 @@ const Statistics: React.FC = () => {
               {aiAnalysis.recommendations.length > 0 && (
                 <div>
                   <h3 className='mb-3 flex items-center font-semibold text-gray-900 dark:text-white'>
-                    <Target className='w-5 h-5 mr-2 text-purple-500' />
+                    <Target className='w-5 h-5 mr-2 text-[var(--book-accent)]' />
                     Ideas para la autorreflexión
                   </h3>
                   <div className='grid grid-cols-1 gap-3 lg:grid-cols-2'>
                     {aiAnalysis.recommendations.map((recommendation, index) => (
                       <div
                         key={`${index}-${recommendation}`}
-                        className='rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-900 dark:bg-purple-950/30'
+                        className='rounded-lg border border-[var(--editorial-control)] bg-[var(--editorial-panel)] p-4 dark:border-[var(--editorial-control)] dark:bg-[var(--editorial-panel)]'
                       >
                         <div className='flex items-start gap-3'>
-                          <Target className='mt-0.5 h-5 w-5 shrink-0 text-purple-600 dark:text-purple-300' />
-                          <p className='text-sm leading-relaxed text-purple-900 dark:text-purple-200'>{recommendation}</p>
+                          <Target className='mt-0.5 h-5 w-5 shrink-0 text-[var(--book-accent)] dark:text-[var(--book-accent)]' />
+                          <p className='text-sm leading-relaxed text-[var(--book-accent)] dark:text-[var(--book-accent)]'>{recommendation}</p>
                         </div>
                       </div>
                     ))}
@@ -529,7 +529,7 @@ const Statistics: React.FC = () => {
                   <ol className='space-y-2'>
                     {aiAnalysis.nextSteps.map((step, index) => (
                       <li key={`${index}-${step}`} className='flex items-start gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-900/50'>
-                        <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-100 text-xs font-semibold text-purple-700 dark:bg-purple-900 dark:text-purple-200'>{index + 1}</span>
+                        <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--editorial-panel)] text-xs font-semibold text-[var(--book-accent)] dark:bg-[var(--editorial-panel)] dark:text-[var(--book-accent)]'>{index + 1}</span>
                         <span className='text-sm leading-relaxed text-gray-700 dark:text-gray-200'>{step}</span>
                       </li>
                     ))}
@@ -540,7 +540,7 @@ const Statistics: React.FC = () => {
             </div>
           ) : (
             <div className='rounded-lg bg-gray-50 px-4 py-9 text-center text-gray-600 dark:bg-gray-900/50 dark:text-gray-300 sm:py-10'>
-              <div className='mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-100 to-pink-100 text-2xl dark:from-purple-900/60 dark:to-pink-900/50' aria-hidden='true'>
+              <div className='mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full editorial-solid text-2xl  ' aria-hidden='true'>
                 🧠
               </div>
               <p className='font-medium text-gray-900 dark:text-white'>
@@ -620,9 +620,9 @@ const Statistics: React.FC = () => {
                   <div key={index} className='flex flex-col gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-700 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='flex min-w-0 items-start gap-3'>
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        activity.color === 'purple' ? 'bg-purple-100 dark:bg-purple-900' :
-                        activity.color === 'blue' ? 'bg-blue-100 dark:bg-blue-900' :
-                        'bg-green-100 dark:bg-green-900'
+                        activity.color === 'purple' ? 'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)]' :
+                        activity.color === 'blue' ? 'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)]' :
+                        'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)]'
                       }`}>
                         <span className='text-sm'>{activity.icon}</span>
                       </div>
@@ -636,9 +636,9 @@ const Statistics: React.FC = () => {
                       </div>
                     </div>
                     <div className={`self-start whitespace-nowrap rounded-full px-2 py-1 text-xs sm:self-auto ${
-                      activity.color === 'purple' ? 'bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-400' :
-                      activity.color === 'blue' ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400' :
-                      'bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-400'
+                      activity.color === 'purple' ? 'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] text-[var(--book-accent)] dark:text-[var(--book-accent)]' :
+                      activity.color === 'blue' ? 'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] text-[var(--book-accent)] dark:text-[var(--book-accent)]' :
+                      'bg-[var(--editorial-panel)] dark:bg-[var(--editorial-panel)] text-[var(--book-accent)] dark:text-[var(--book-accent)]'
                     }`}>
                       {activity.type === 'mood' ? 'Estado de ánimo' :
                        activity.type === 'journal' ? 'Diario' : 'Cita'}
