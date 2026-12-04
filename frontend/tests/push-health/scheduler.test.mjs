@@ -155,6 +155,48 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal(await readSchedulerStatus(db, now.getTime()), 'degraded');
     await newer(now.getTime(), 'error');
     assert.equal((await health()).dispatch.cloudflare.outcome, 'error');
+    // Isolate a minute-priced schedule using only fake endpoints; verify eligibility at :23, not :25.
+    now = new Date('2026-12-04T17:22:00Z');
+    const registrations = db.collection('dailyPushReminders');
+    const minuteToken = cloudflareDispatchToken;
+    const minuteRun = () => request('POST', '?minute=1', minuteToken, 'cloudflare').then(r => r.json());
+    const coverage = () => request('GET', '?health=1&indexCoverage=1', readSecret).then(r => r.json());
+    const nextTickId = 'minute-android';
+    const appleId = 'minute-apple';
+    const appleEndpoint = 'https://web.push.apple.com/' + appleId;
+    const androidEndpoint = 'https://fcm.googleapis.com/fcm/send/' + nextTickId;
+    const hash = endpoint => createHash('sha256').update(endpoint).digest('hex');
+    const device = endpoint => ({ revision: 'minute', expiresAt: null, subscription: {
+      endpoint, keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) },
+    } });
+    const androidKey = hash(androidEndpoint);
+    const appleKey = hash(appleEndpoint);
+    await seed('minute-account', { time: '12:23' });
+    await registrations.doc('minute-account').set({ time: '12:23', timeZone: 'America/Bogota',
+      deviceIds: [androidKey, appleKey], devices: {
+        [androidKey]: device(androidEndpoint), [appleKey]: device(appleEndpoint),
+      },
+    });
+    await seed('minute-future', { time: '12:27' });
+    assert.equal((await request('POST', '?minute=1', schedulerSecret)).status, 401);
+    assert.equal((await request('GET', '?health=1&indexCoverage=1', minuteToken)).status, 401);
+    assert.equal((await coverage()).total - (await coverage()).indexed, 2);
+    assert.equal((await dispatch('cloudflare')).outcome, 'no-pending');
+    assert.equal((await coverage()).total, (await coverage()).indexed);
+    assert.equal((await registrations.doc('minute-account').get()).data().nextCheckAt, Date.parse('2026-12-04T17:23:00Z'));
+    assert.equal((await minuteRun()).outcome, 'no-pending');
+    now = new Date('2026-12-04T17:23:00Z');
+    const minuteRuns = await Promise.all([minuteRun(), minuteRun(), dispatch('github-actions')]);
+    assert.equal(minuteRuns.reduce((sum, result) => sum + result.accepted, 0), 2);
+    assert.equal(deliveries.get(nextTickId), 1);
+    assert.equal(deliveries.get(appleId), 1);
+    assert.equal(deliveries.has('minute-future'), false);
+    assert.equal((await registrations.doc('minute-account').get()).data().nextCheckAt, Date.parse('2026-12-05T17:23:00Z'));
+    // A missed cycle catches up the overdue reminder without double-delivering the previous one.
+    now = new Date('2026-12-04T17:29:00Z');
+    assert.equal((await minuteRun()).accepted, 1);
+    assert.equal((await minuteRun()).outcome, 'no-pending');
+    assert.equal(deliveries.get('minute-future'), 1);
   } finally {
     await deleteApp(app);
   }
