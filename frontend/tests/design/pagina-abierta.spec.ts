@@ -14,8 +14,9 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Si hoy solo tienes una palabra');
     await expect(page.getByRole('link', { name: 'Empezar mi diario' }).first()).toHaveAttribute('href', '/register');
     await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/login');
-    const save = page.getByRole('button', { name: 'Guardar ejemplo' });
-    await expect(save).toBeDisabled();
+    await expect(page.getByRole('heading', { name: 'Un diario a tu ritmo.' })).toBeVisible();
+    await expect(page.getByText(/entrada ficticia|probar con un ejemplo|guardar ejemplo|registro de ejemplo|historial de ejemplo/i)).toHaveCount(0);
+    await expect(page.locator('main form')).toHaveCount(0);
     const contrast = await page.getByRole('link', { name: 'Empezar mi diario' }).first().evaluate(element => {
       const style = getComputedStyle(element);
       const luminance = (color: string) => color.match(/\d+/g)!.slice(0, 3)
@@ -26,19 +27,13 @@ for (const width of [1440, 375]) {
       return (light + 0.05) / (dark + 0.05);
     });
     expect(contrast).toBeGreaterThanOrEqual(4.5);
-    const radio = page.getByRole('radio', { name: 'En calma' });
-    await radio.focus();
-    await page.keyboard.press('Space');
-    await expect(radio).toBeChecked();
-    await save.focus();
+    const how = page.getByRole('link', { name: 'Cómo funciona' });
+    await how.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status').filter({ hasText: 'Ejemplo guardado' })).toBeVisible();
-    await expect(page.locator('#historial li').first()).toContainText('Hoy');
-    await expect(page.locator('#historial li').first()).toContainText('En calma');
-    await expect(page.locator('#historial li')).toHaveCount(3);
+    await expect(page).toHaveURL(/#como-funciona$/);
+    await expect(page.getByRole('heading', { name: 'Vuelve a lo que sentiste.' })).toBeInViewport();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(page.locator('.book-arrival')).toHaveCSS('animation-name', 'none');
     for (const position of [0, 1, 2, 3, 4, 5]) {
       await page.evaluate(position => {
         window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * position / 5);
@@ -46,7 +41,7 @@ for (const width of [1440, 375]) {
       await page.screenshot({ path: info.outputPath(`vista-${position + 1}.png`), animations: 'disabled' });
     }
     await page.reload();
-    await expect(page.locator('#historial li')).toHaveCount(2);
+    await expect(page.locator('main form, #ejemplo')).toHaveCount(0);
     await page.getByRole('link', { name: 'Empezar mi diario' }).first().click();
     await expect(page).toHaveURL(/register$/);
     await page.goto('/');

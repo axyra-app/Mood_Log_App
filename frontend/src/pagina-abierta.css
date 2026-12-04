@@ -33,51 +33,34 @@ html { scroll-behavior: auto; }
 .book-actions a, .book-theme, .book-close a { min-height: 44px; display: inline-flex; align-items: center; }
 .open-book a:not(.book-primary) { color: var(--book-accent); text-decoration: underline; text-underline-offset: 0.25em; }
 .book-theme { cursor: pointer; color: var(--mood-text); }
-.book-spread, .book-demo, .book-history { display: grid; gap: 24px; align-items: start; padding-block: clamp(38px, 7vw, 105px); border-bottom: 1px solid var(--mood-border); }
+.book-spread, .book-how { display: grid; gap: 24px; align-items: start; padding-block: clamp(38px, 7vw, 105px); border-bottom: 1px solid var(--mood-border); }
 .book-spread { align-items: stretch; }
 .open-book h1, .open-book h2, .open-book h3 { font-family: var(--book-serif); font-weight: 500; line-height: 1.04; text-wrap: balance; }
 .open-book h1 { font-size: clamp(2.75rem, 5.5vw, 5.6rem); max-width: 13ch; letter-spacing: -0.045em; }
 .open-book h2 { font-size: clamp(2rem, 4vw, 3.6rem); letter-spacing: -0.035em; }
 .open-book h3 { font-size: 1.65rem; }
 .open-book h1 + p, .open-book h2 + p, .open-book h3 + p { margin-top: 0.85rem; }
-.book-intro > p, .book-demo p, .book-history p, .book-close p { color: var(--mood-text-muted); max-width: 50ch; }
+.book-intro > p, .book-how > p, .book-close p { color: var(--mood-text-muted); max-width: 50ch; }
 .book-intro > p { font-size: clamp(1.125rem, 2vw, 1.45rem); max-width: 28ch; }
 .book-start { margin-top: 22px; }
 .book-primary { display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; min-height: 48px; background: var(--mood-action); color: var(--mood-action-text); font-weight: 650; border-radius: 5px; }
-.book-primary:disabled { background: var(--mood-surface-muted); color: var(--mood-text-muted); cursor: default; }
-.book-primary:not(:disabled):hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.book-primary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .book-paper { min-width: 0; background: var(--mood-surface); border: 1px solid var(--mood-border); padding: clamp(18px, 4vw, 48px); }
-.book-cover-entry { border-start-start-radius: 2px; border-end-start-radius: 2px; border-inline-start: 3px double var(--mood-border); }
+.book-cover-guide { border-start-start-radius: 2px; border-end-start-radius: 2px; border-inline-start: 3px double var(--mood-border); }
 .book-meta { color: var(--book-accent); font-size: 0.78rem; letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; margin-bottom: 18px; }
-.book-cover-entry .book-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; border-bottom: 1px solid var(--mood-border); padding-bottom: 14px; }
-.book-cover-entry .book-meta span, .book-date { color: var(--mood-text-muted); }
-.book-cover-entry .book-date { margin-top: clamp(20px, 6vw, 90px); }
-.book-date { font-size: 0.875rem; margin-bottom: 7px; }
-.book-form legend { font-weight: 650; margin-bottom: 10px; }
-.book-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
-.book-options label { display: flex; align-items: center; gap: 8px; min-height: 48px; border: 1px solid var(--mood-border); padding: 8px; cursor: pointer; border-radius: 5px; }
-.book-options label:has(:checked) { border-color: var(--book-accent); background: var(--mood-surface-muted); }
-.book-options input { accent-color: var(--book-accent); flex: none; }
-.book-confirmation { min-height: 1.5em; margin-top: 10px; }
-.book-entries { padding-block: 0; list-style: none; }
-.book-entries li { padding-block: 22px; }
-.book-entries li + li { border-top: 1px solid var(--mood-border); }
-.book-arrival h3 { color: var(--book-accent); }
-@media (prefers-reduced-motion: no-preference) {
-  .book-arrival { animation: book-arrival 220ms ease-out both; }
-  @keyframes book-arrival { from { opacity: 0; transform: translateY(-8px); } }
-}
+.book-cover-guide .book-meta { border-bottom: 1px solid var(--mood-border); padding-bottom: 14px; }
+.book-guide-list { list-style: none; margin-top: 18px; padding: 0; }
+.book-guide-list li { padding-block: 12px; color: var(--mood-text-muted); }
+.book-guide-list li + li { border-top: 1px solid var(--mood-border); }
+.book-how > p { align-self: center; }
 .book-close { display: grid; justify-items: start; gap: 10px; padding-block: clamp(38px, 7vw, 100px); }
 .book-footer { border-top: 1px solid var(--mood-border); border-bottom: 0; }
 @media (min-width: 760px) {
   .book-spread { grid-template-columns: 1fr 0.86fr; gap: clamp(36px, 7vw, 100px); }
-  .book-demo, .book-history { grid-template-columns: 0.8fr 1fr; gap: clamp(32px, 7vw, 100px); }
+  .book-how { grid-template-columns: 0.8fr 1fr; gap: clamp(32px, 7vw, 100px); }
 }
 @media (max-width: 759px) {
-  .book-intro { grid-area: intro; }
-  .book-cover-entry { display: none; }
   .book-start { align-items: flex-start; flex-direction: column; gap: 3px; }
-  .book-options label { font-size: 0.9375rem; }
 }
 
 /* The signed-in pages share a reading width, ruled sections and quiet controls. */
