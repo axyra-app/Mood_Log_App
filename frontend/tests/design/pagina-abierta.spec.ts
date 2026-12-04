@@ -169,15 +169,15 @@ test('diario privado con cuenta ficticia y recarga', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Activar notificaciones' }).click();
   await expect(page.getByText('Recordatorio guardado para este dispositivo.')).toBeVisible();
   await expect(page.getByText(/Hora guardada: 20:15/)).toBeVisible();
-  await page.getByRole('button', { name: 'Desactivar notificaciones' }).click();
-  await expect(page.getByText('Recordatorio desactivado para tu cuenta.')).toBeVisible();
+  await page.getByRole('button', { name: 'Desactivar notificaciones aquí' }).click();
+  await expect(page.getByText('Notificaciones desactivadas en este dispositivo.')).toBeVisible();
   await expect.poll(() => page.evaluate(async () => {
     const worker = await navigator.serviceWorker.ready;
     return await worker.pushManager.getSubscription() === null;
   })).toBe(true);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Activar notificaciones' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Desactivar notificaciones' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Desactivar notificaciones aquí' })).toHaveCount(0);
   await page.goto('/settings/password');
   await page.getByRole('button', { name: 'Enviar enlace de confirmación' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Enlace enviado' })).toBeVisible();

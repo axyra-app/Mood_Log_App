@@ -1,7 +1,7 @@
 import { applyActionCode, checkActionCode, confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import Logo from '../components/Logo';
+import AccessPage from '../components/AccessPage';
 import { auth } from '../services/firebase';
 
 const actions = {
@@ -75,36 +75,34 @@ export default function AccountAction() {
   };
 
   return (
-    <main className='mood-canvas grid min-h-dvh place-items-center px-4 py-10'>
-      <section className='card w-full max-w-md space-y-6 rounded-3xl p-6 sm:p-9'>
-        <Logo size='lg' />
+    <AccessPage chapter='Gestionar cuenta' title={action?.title ?? 'Gestiona tu cuenta'}>
+      <div className='access-content'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight'>{action?.title ?? 'Gestiona tu cuenta'}</h1>
           {state === 'checking' && <p className='mt-2 text-sm' role='status'>Verificando el enlace…</p>}
           {state === 'done' && <p className='mt-2' role='status'>{action?.done}</p>}
           {state === 'invalid' && <p className='mt-2' role='alert'>Este enlace venció, ya se usó o no es válido. Abre el correo más reciente o solicita un enlace nuevo.</p>}
         </div>
         {state === 'ready' && (
-          <form className='space-y-4' onSubmit={submit}>
+          <form className='access-form' onSubmit={submit}>
             {link.mode === 'resetPassword' && (
               <>
-                <label className='block text-sm font-semibold'>Nueva contraseña
-                  <input className='input-field mt-1 bg-[var(--mood-surface)]' type={visible ? 'text' : 'password'} autoComplete='new-password' minLength={6} required value={password} onChange={(event) => setPassword(event.target.value)} />
+                <label className='access-field'>Nueva contraseña
+                  <input type={visible ? 'text' : 'password'} autoComplete='new-password' minLength={6} required value={password} onChange={(event) => setPassword(event.target.value)} />
                 </label>
-                <label className='block text-sm font-semibold'>Repite la contraseña
-                  <input className='input-field mt-1 bg-[var(--mood-surface)]' type={visible ? 'text' : 'password'} autoComplete='new-password' required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+                <label className='access-field'>Repite la contraseña
+                  <input type={visible ? 'text' : 'password'} autoComplete='new-password' required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
                 </label>
-                <label className='flex min-h-10 items-center gap-2 text-sm'><input type='checkbox' checked={visible} onChange={(event) => setVisible(event.target.checked)} /> Mostrar contraseñas</label>
+                <label className='access-choice'><input type='checkbox' checked={visible} onChange={(event) => setVisible(event.target.checked)} /> Mostrar contraseñas</label>
               </>
             )}
-            {error && <p role='alert' className='text-sm text-red-700 dark:text-red-300'>{error}</p>}
-            <button type='submit' disabled={saving} className='btn-primary w-full disabled:opacity-60'>{saving ? 'Guardando…' : link.mode === 'resetPassword' ? 'Guardar contraseña' : 'Confirmar cambio'}</button>
+            {error && <p role='alert' className='access-error'>{error}</p>}
+            <button type='submit' disabled={saving} className='access-primary'>{saving ? 'Guardando…' : link.mode === 'resetPassword' ? 'Guardar contraseña' : 'Confirmar cambio'}</button>
           </form>
         )}
-        {state === 'invalid' && link.mode === 'resetPassword' && <Link className='btn-primary block text-center' to='/forgot-password'>Solicitar otro enlace</Link>}
-        <Link className='inline-block text-sm font-semibold underline underline-offset-4' to='/login'>Volver a iniciar sesión</Link>
-      </section>
-    </main>
+        {state === 'invalid' && link.mode === 'resetPassword' && <Link className='access-primary' to='/forgot-password'>Solicitar otro enlace</Link>}
+        <Link className='access-link' to='/login'>Volver a iniciar sesión</Link>
+      </div>
+    </AccessPage>
   );
 }
 

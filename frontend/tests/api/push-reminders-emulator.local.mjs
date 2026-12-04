@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getFirebaseAdminApp } from '../../api/_lib/firebaseAdmin.ts';
 import pushReminders, { createPushReminderHandler } from '../../api/push-reminders.ts';
 
-test('push opt-in, device replacement, schedule claim, expiry and revocation', async () => {
+test('push opt-in across Android and iOS, schedule claim, expiry and device revocation', async () => {
   // The Admin helper rejects any project or host other than the loopback demo.
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
   Object.assign(process.env, {
@@ -26,6 +26,7 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
   const profile = db.collection('users').doc(uid);
   const reminder = db.collection('dailyPushReminders').doc(uid);
   const pilotClaim = db.collection('pushPilotDispatches').doc('android-once');
+  const canaryClaims = [];
   assert.equal((await pilotClaim.get()).exists, false, 'Use a fresh isolated demo pilot project');
   const duplicate = db.collection('dailyPushReminders').doc('duplicate-' + randomUUID());
   const fakeSubscription = () => ({
@@ -49,7 +50,7 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     });
     assert.ok(signIn.ok);
     const { idToken } = await signIn.json();
-    const request = (method, token, body, phoneLocked = false) => handle(new Request('http://127.0.0.1/api/push-reminders', {
+    const request = (method, token, body, phoneLocked = false, query = '') => handle(new Request('http://127.0.0.1/api/push-reminders' + query, {
       method, headers: { Authorization: 'Bearer ' + token, ...(phoneLocked ? { 'x-mood-log-pilot': 'phone-locked' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     }));
@@ -58,7 +59,17 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     const body = { subscription, time: '19:00', timeZone: 'America/Bogota' };
     assert.equal((await request('PUT', idToken, body)).status, 400);
     assert.equal((await request('PUT', idToken, { ...body, consent: true, timeZone: 'Invalid/Zone' })).status, 400);
-    assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 200);
+    // Start with a pre-upgrade Android subscriber; a new iPhone must not displace it.
+    await reminder.set({ subscription, time: body.time, timeZone: body.timeZone });
+    const apple = { ...fakeSubscription(), endpoint: 'https://web.push.apple.com/' + randomUUID() };
+    const appleId = createHash('sha256').update(apple.endpoint).digest('hex');
+    assert.equal((await request('PUT', idToken, { ...body, subscription: apple, consent: true })).status, 200);
+    const both = await (await request('GET', idToken)).json();
+    assert.equal(both.deviceIds.length, 2);
+    assert.equal(both.deviceId, null);
+    assert.ok(both.deviceIds.includes(appleId));
+    assert.equal(JSON.stringify(both).includes(apple.endpoint), false);
+    assert.equal((await request('DELETE', idToken)).status, 409);
     assert.equal((await request('POST', idToken)).status, 401);
     assert.ok((await dispatch()).ok);
     assert.equal(deliveries.has(subscription.endpoint), false);
@@ -69,11 +80,15 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     assert.equal(externalGuard.status, 503);
     await duplicate.set({ subscription, time: body.time, timeZone: body.timeZone });
     assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 409);
-    await dispatch();
-    assert.equal(deliveries.has(subscription.endpoint), false);
+    // Keep the duplicate path isolated, then verify one claim fans out to each phone.
     await duplicate.delete();
     for (const response of await Promise.all([dispatch(), dispatch()])) assert.ok(response.ok);
     assert.equal(deliveries.get(subscription.endpoint), 1);
+    assert.equal(deliveries.get(apple.endpoint), 1);
+    assert.equal((await request('DELETE', idToken, undefined, false, '?deviceId=' + appleId)).status, 200);
+    const onlyAndroid = await (await request('GET', idToken)).json();
+    assert.equal(onlyAndroid.deviceIds.length, 1);
+    assert.equal(onlyAndroid.deviceIds.includes(appleId), false);
     assert.equal((await request('DELETE', idToken)).status, 200);
     assert.equal((await reminder.get()).data().subscription, undefined);
     assert.equal((await (await request('GET', idToken)).json()).time, null);
@@ -91,18 +106,18 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     now = new Date('2040-05-03T00:05:00Z');
     assert.ok((await dispatch()).ok);
     assert.equal(deliveries.get(replacement.endpoint), 1);
-    assert.equal((await reminder.get()).exists, false);
+    assert.equal((await reminder.get()).data()?.devices, undefined);
     const finite = { ...fakeSubscription(), expirationTime: now.getTime() + 1000 };
     assert.equal((await request('PUT', idToken, { ...body, subscription: finite, consent: true })).status, 200);
     now = new Date(now.getTime() + 2000);
     await dispatch();
     assert.equal(deliveries.has(finite.endpoint), false);
-    assert.equal((await reminder.get()).exists, false);
+    assert.equal((await reminder.get()).data()?.devices, undefined);
 
     assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 200);
     delete process.env.PUSH_PRIVATE_KEY;
     assert.equal((await request('DELETE', idToken)).status, 200);
-    assert.equal((await reminder.get()).exists, false);
+    assert.equal((await reminder.get()).data()?.devices, undefined);
 
     process.env.PUSH_PRIVATE_KEY = 'test-private';
     process.env.PUSH_PILOT_UID = uid;
@@ -121,7 +136,41 @@ test('push opt-in, device replacement, schedule claim, expiry and revocation', a
     assert.equal((await request('PUT', idToken, { ...body, subscription: replacement, consent: true })).status, 200);
     assert.equal((await pilotDispatch()).status, 409);
     assert.equal(deliveries.get(replacement.endpoint), 1);
+
+    delete process.env.PUSH_PILOT_UID;
+    delete process.env.PUSH_PILOT_PROJECT_ID;
+    await auth.updateUser(uid, { emailVerified: true });
+    const deadline = now.getTime() + 10 * 60_000;
+    Object.assign(process.env, {
+      PUSH_CANARY_VERIFIED_EMAIL: email, PUSH_CANARY_PLATFORMS: 'ios,android',
+      PUSH_CANARY_SINCE: String(now.getTime()), PUSH_CANARY_UNTIL: String(deadline),
+      PUSH_MIGRATION_SCHEDULER_SOURCE: 'cloudflare', PUSH_MIGRATION_SCHEDULER_SECRET: randomUUID(),
+    });
+    canaryClaims.push(db.collection('pushPilotDispatches').doc('canary-' + deadline));
+    canaryClaims.push(db.collection('pushPilotDispatches').doc('canary-' + deadline + '-android'));
+    const android = fakeSubscription();
+    assert.equal((await request('DELETE', idToken)).status, 200);
+    for (const sub of [apple, android]) {
+      assert.equal((await request('PUT', idToken, { ...body, subscription: sub, consent: true })).status, 200);
+    }
+    const canary = platform => handle(new Request('http://127.0.0.1/api/push-reminders?canary=1&platform=' + platform, {
+      method: 'POST', headers: {
+        Authorization: 'Bearer ' + process.env.PUSH_MIGRATION_SCHEDULER_SECRET, 'X-Mood-Log-Scheduler': 'cloudflare',
+      },
+    }));
+    // Require one unambiguous recent subscription before any provider call.
+    const ambiguous = fakeSubscription();
+    assert.equal((await request('PUT', idToken, { ...body, subscription: ambiguous, consent: true })).status, 200);
+    assert.equal((await canary('android')).status, 409);
+    assert.equal(deliveries.has(android.endpoint), false);
+    const ambiguousId = createHash('sha256').update(ambiguous.endpoint).digest('hex');
+    assert.equal((await request('DELETE', idToken, undefined, false, '?deviceId=' + ambiguousId)).status, 200);
+    const attemptsPerPhone = await Promise.all([canary('android'), canary('android'), canary('ios'), canary('ios')]);
+    assert.deepEqual(attemptsPerPhone.map(response => response.status).sort(), [200, 200, 409, 409]);
+    assert.equal(deliveries.get(android.endpoint), 1);
+    assert.equal(deliveries.get(apple.endpoint), 2); // one daily, one canary
+    assert.deepEqual((await (await request('GET', idToken)).json()).deviceIds.length, 2);
   } finally {
-    await Promise.all([pilotClaim.delete(), duplicate.delete(), reminder.delete(), profile.delete(), auth.deleteUser(uid)]);
+    await Promise.all([...canaryClaims.map(claim => claim.delete()), pilotClaim.delete(), duplicate.delete(), reminder.delete(), profile.delete(), auth.deleteUser(uid)]);
   }
 });
