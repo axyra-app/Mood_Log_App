@@ -13,6 +13,15 @@ export default defineConfig(({ command, mode }) => {
   // the local demo project. In production that configuration can crash the
   // Firebase module during startup, and would not be usable by testers anyway.
   if (command === 'build') {
+    const reviewProject = process.env.MOODLOG_REVIEW_PROJECT_ID;
+    if (process.env.VERCEL_GIT_COMMIT_REF === 'review/pagina-abierta' || reviewProject) {
+      if (!reviewProject?.startsWith('moodlog-review-') || firebaseConfig.projectId !== reviewProject
+        || process.env.FIREBASE_PROJECT_ID !== reviewProject
+        || firebaseConfig.authDomain !== `${reviewProject}.firebaseapp.com`) {
+        throw new Error('Review builds require their explicitly configured isolated Firebase project.');
+      }
+    }
+
     if (clientEnv.VITE_USE_FIREBASE_EMULATORS === 'true') {
       throw new Error(
         'Production builds cannot use Firebase emulators. Set VITE_USE_FIREBASE_EMULATORS=false and configure a real Firebase staging/production project.',
