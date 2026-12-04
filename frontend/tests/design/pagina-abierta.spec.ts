@@ -87,7 +87,9 @@ test('diario privado con cuenta ficticia y recarga', async ({ page }, info) => {
     await page.getByRole('button', { name: 'Continuar al diario' }).click();
     await expect(page).toHaveURL(/journal/);
   }
-  await page.getByRole('button', { name: 'Nueva Entrada' }).click();
+  await expect(newEntry).toBeVisible();
+  await expect(authorize).toBeHidden();
+  await newEntry.click();
   await page.getByPlaceholder('Escribe un título para tu entrada...').fill('Una pausa ficticia');
   await page.getByPlaceholder(/Escribe aquí tu entrada/).fill('Salí a caminar. Texto ficticio para validación local.');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -111,10 +113,12 @@ test('diario privado con cuenta ficticia y recarga', async ({ page }, info) => {
     if (url.pathname.startsWith('/api/') || !['localhost', '127.0.0.1'].includes(url.hostname)) requests.push(url.pathname);
   };
   page.on('request', track);
+  await page.context().setOffline(true);
   await page.clock.fastForward(3 * 60_000);
   await expect.poll(() => phrase.innerText()).not.toBe(firstPhrase);
   expect(requests).toEqual([]);
   page.off('request', track);
+  await page.context().setOffline(false);
   await page.clock.setSystemTime(new Date());
   await register.click();
   await expect(page).toHaveURL(/mood-flow/);
@@ -141,4 +145,45 @@ test('diario privado con cuenta ficticia y recarga', async ({ page }, info) => {
       await page.screenshot({ path: info.outputPath(`${route}-${width}.png`), animations: 'disabled' });
     }
   }
+
+  await page.context().grantPermissions(['notifications'], { origin: 'http://127.0.0.1:3000' });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/push-events.js');
+    await navigator.serviceWorker.ready;
+
+    // The only real network traffic is to Firebase Emulator and the loopback API.
+    // Routing in the browser cannot intercept a native PushManager enrollment.
+    let subscription: PushSubscription | null = null;
+    PushManager.prototype.getSubscription = async () => subscription;
+    PushManager.prototype.subscribe = async () => {
+      const endpoint = 'https://fcm.googleapis.com/fcm/send/' + crypto.randomUUID();
+      subscription = {
+        endpoint,
+        toJSON: () => ({ endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }),
+        unsubscribe: async () => {
+          subscription = null;
+          return true;
+        },
+      } as PushSubscription;
+      return subscription;
+    };
+  });
+  await expect(page.getByRole('button', { name: 'Activar notificaciones' })).toBeEnabled();
+  const hour = page.getByLabel('Hora del recordatorio');
+  await hour.fill('20:15');
+  await page.getByRole('button', { name: 'Activar notificaciones' }).click();
+  await expect(page.getByText('Recordatorio guardado para este dispositivo.')).toBeVisible();
+  await expect(page.getByText(/Hora guardada: 20:15/)).toBeVisible();
+  await page.getByRole('button', { name: 'Desactivar notificaciones' }).click();
+  await expect(page.getByText('Recordatorio desactivado para tu cuenta.')).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => {
+    const worker = await navigator.serviceWorker.ready;
+    return await worker.pushManager.getSubscription() === null;
+  })).toBe(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Activar notificaciones' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Desactivar notificaciones' })).toHaveCount(0);
+  await page.goto('/settings/password');
+  await page.getByRole('button', { name: 'Enviar enlace de confirmación' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Enlace enviado' })).toBeVisible();
 });

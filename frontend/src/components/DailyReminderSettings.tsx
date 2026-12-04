@@ -8,6 +8,11 @@ function decodePushKey(key: string): ArrayBuffer {
   return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), (char) => char.charCodeAt(0)).buffer;
 }
 
+async function subscriptionId(subscription: PushSubscription) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint));
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
+
 async function reminderRequest(uid: string, method = 'GET', body?: unknown) {
   const user = auth.currentUser;
   if (user?.uid !== uid) throw new Error('Vuelve a iniciar sesión.');
@@ -17,7 +22,7 @@ async function reminderRequest(uid: string, method = 'GET', body?: unknown) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw new Error('No pudimos conectar con el servicio de recordatorios.');
-  return response.json() as Promise<{ publicKey: string; time: string | null; timeZone: string | null }>;
+  return response.json() as Promise<{ publicKey: string | null; time: string | null; timeZone: string | null; deviceId: string | null }>;
 }
 
 export default function DailyReminderSettings() {
@@ -26,6 +31,8 @@ export default function DailyReminderSettings() {
   const [time, setTime] = useState('19:00');
   const [savedTime, setSavedTime] = useState<string | null>(null);
   const [publicKey, setPublicKey] = useState('');
+  const [savedDevice, setSavedDevice] = useState<string | null>(null);
+  const [savedZone, setSavedZone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -42,9 +49,13 @@ export default function DailyReminderSettings() {
     setNotice('');
     setPublicKey('');
     setSavedTime(null);
+    setSavedDevice(null);
+    setSavedZone(null);
     void reminderRequest(uid).then((data) => {
       if (!active) return;
-      setPublicKey(data.publicKey);
+      setPublicKey(data.publicKey ?? '');
+      setSavedDevice(data.deviceId);
+      setSavedZone(data.timeZone);
       setSavedTime(data.time);
       setTime(data.time || '19:00');
       setLoadState('ready');
@@ -56,6 +67,7 @@ export default function DailyReminderSettings() {
     if (!uid || !supported || !time || !publicKey || busy) return;
     setBusy(true);
     setNotice('');
+    let created: PushSubscription | null = null;
     try {
       const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       if (permission !== 'granted') throw new Error('Permite las notificaciones de Mood Log en tu dispositivo.');
@@ -65,10 +77,15 @@ export default function DailyReminderSettings() {
       const subscription = existing ?? await registration.pushManager.subscribe({
         userVisibleOnly: true, applicationServerKey: decodePushKey(publicKey),
       });
-      await reminderRequest(uid, 'PUT', { subscription: subscription.toJSON(), time, timeZone });
+      if (!existing) created = subscription;
+      const device = await subscriptionId(subscription);
+      await reminderRequest(uid, 'PUT', { subscription: subscription.toJSON(), time, timeZone, consent: true });
       setSavedTime(time);
+      setSavedDevice(device);
+      setSavedZone(timeZone);
       setNotice('Recordatorio guardado para este dispositivo.');
     } catch (error) {
+      if (created) await created.unsubscribe().catch(() => false);
       setNotice(error instanceof Error ? error.message : 'No pudimos activar el recordatorio.');
     } finally { setBusy(false); }
   };
@@ -79,26 +96,40 @@ export default function DailyReminderSettings() {
     try {
       await reminderRequest(uid, 'DELETE');
       setSavedTime(null);
-      setNotice('Recordatorio push desactivado.');
+      setSavedZone(null);
+      setSavedDevice(null);
+      setNotice('Recordatorio desactivado para tu cuenta.');
+      if (supported && savedDevice) {
+        try {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const subscription = await registration?.pushManager.getSubscription();
+          if (subscription && await subscriptionId(subscription) === savedDevice && !await subscription.unsubscribe()) {
+            setNotice('Recordatorio desactivado. Si quieres retirar también el permiso, hazlo en el navegador.');
+          }
+        } catch {
+          setNotice('Recordatorio desactivado. Si quieres retirar también el permiso, hazlo en el navegador.');
+        }
+      }
     } catch { setNotice('No pudimos desactivarlo. Vuelve a intentarlo.'); }
     finally { setBusy(false); }
   };
 
   return <>
     <h2 id='recordatorio-titulo' className='text-lg font-semibold'>Recordatorio diario</h2>
-    <p className='text-sm text-[var(--mood-text-muted)]'>Recibe «¿Cómo va tu día?» en el dispositivo que elijas.</p>
+    <p className='text-sm text-[var(--mood-text-muted)]'>Si activas los avisos, recibirás «¿Cómo va tu día?» en el último dispositivo que guardes. Puedes desactivarlos aquí.</p>
     <label className='block text-sm font-semibold'>
       Hora del recordatorio
       <input type='time' value={time} onChange={(event) => setTime(event.target.value)} className='input-field mt-1 block min-w-0 !w-full !max-w-48' />
     </label>
     <p className='text-xs text-[var(--mood-text-muted)]'>Zona horaria de este dispositivo: {timeZone}</p>
-    {savedTime && <p className='text-sm text-[var(--mood-text-muted)]'>Hora guardada: {savedTime}. Si guardas desde otro dispositivo, los avisos llegarán al último que guardes.</p>}
+    {savedTime && <p className='text-sm text-[var(--mood-text-muted)]'>Hora guardada: {savedTime} ({savedZone}).</p>}
     <div className='flex flex-wrap gap-2'>
       {supported && loadState === 'ready' && <button type='button' className='btn-primary disabled:opacity-50' onClick={() => void save()} disabled={busy || !time || !publicKey}>
-        {busy ? 'Procesando…' : savedTime ? 'Guardar hora en este dispositivo' : 'Activar notificaciones'}
+        {busy ? 'Procesando…' : savedTime ? 'Guardar y recibir aquí' : 'Activar notificaciones'}
       </button>}
       {savedTime && <button type='button' className='min-h-11 rounded-xl border px-4' onClick={() => void disable()} disabled={busy}>Desactivar notificaciones</button>}
     </div>
+    {supported && loadState === 'ready' && !publicKey && <p className='text-sm'>La activación push aún no está disponible. Puedes usar el calendario.</p>}
     {supported && loadState === 'loading' && <p role='status' className='text-sm'>Consultando tu recordatorio…</p>}
     {supported && loadState === 'error' && <div role='status' className='text-sm'>No pudimos consultar tu recordatorio. <button type='button' className='min-h-11 font-semibold underline' onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Reintentar</button></div>}
     {!supported && iPhoneOrPad && <details className='text-sm'><summary className='cursor-pointer font-semibold'>Cómo activar avisos en iPhone o iPad</summary><p className='mt-2'>Abre Mood Log desde su ícono en la pantalla de inicio y vuelve a Configuración. Si aún no tienes el ícono, en Safari toca Compartir → Agregar a pantalla de inicio.</p></details>}

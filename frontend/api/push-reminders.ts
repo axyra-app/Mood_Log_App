@@ -1,12 +1,13 @@
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { timingSafeEqual } from 'node:crypto';
-import type { PushSubscription } from 'web-push';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { PushSubscription, sendNotification } from 'web-push';
 import { getFirebaseAdminApp } from './_lib/firebaseAdmin.ts';
 import { readRequestBodyWithinLimit } from './_lib/requestUtils.ts';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const collection = 'dailyPushReminders';
+const disabledRetentionMs = 48 * 60 * 60_000;
 
 function validSubscription(value: unknown): value is PushSubscription {
   const candidate = value as PushSubscription | null;
@@ -45,61 +46,89 @@ function dueDay(timeZone: string, scheduledTime: string, now: Date): string | nu
   return null;
 }
 
-export default {
-  async fetch(request: Request) {
+const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex');
+
+export function createPushReminderHandler(deliver?: typeof sendNotification, clock = () => new Date()) {
+  return async function fetch(request: Request) {
     const publicKey = process.env.PUSH_PUBLIC_KEY;
     const privateKey = process.env.PUSH_PRIVATE_KEY;
     const schedulerSecret = process.env.PUSH_SCHEDULER_SECRET;
-    if (!publicKey || !privateKey || !schedulerSecret) return json({ error: 'Recordatorios push aún no disponibles.' }, 503);
+    const configured = Boolean(publicKey && privateKey && schedulerSecret);
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return json({}, 401);
     const supplied = Buffer.from(token);
-    const expected = Buffer.from(schedulerSecret);
-    const scheduler = supplied.length === expected.length && timingSafeEqual(supplied, expected);
+    const expected = Buffer.from(schedulerSecret ?? '');
+    const scheduler = Boolean(schedulerSecret) && supplied.length === expected.length && timingSafeEqual(supplied, expected);
+
+    if (request.method === 'POST' && !scheduler) return json({}, 401);
 
     try {
       const app = getFirebaseAdminApp();
       const db = getFirestore(app);
       const reminders = db.collection(collection);
-      if (scheduler && request.method === 'POST') {
-        const { sendNotification } = await import('web-push');
+      if (request.method === 'POST') {
+        if (!publicKey || !privateKey || (!deliver && process.env.MOOD_LOG_USE_FIREBASE_EMULATORS === 'true')) {
+          return json({ error: 'Despacho de recordatorios no disponible.' }, 503);
+        }
+        const send = deliver ?? (await import('web-push')).sendNotification;
         const batch = await reminders.get();
-        const now = new Date();
+        const now = clock();
+        const counts = { accepted: 0, expired: 0, failed: 0 };
         const dispatch = async ({ ref }: (typeof batch.docs)[number]) => {
           const due = await db.runTransaction(async (tx) => {
             const snapshot = await tx.get(ref);
             const value = snapshot.data();
-            if (!value || !validSubscription(value.subscription)) return null;
-            const day = dueDay(value.timeZone, value.time, now);
+            if (!value) return null;
+            if (typeof value.disabledAt === 'number' && value.disabledAt <= now.getTime() - disabledRetentionMs) {
+              tx.delete(ref);
+              return null;
+            }
+            if (!validSubscription(value.subscription)) return null;
+            if (typeof value.expiresAt === 'number' && value.expiresAt <= now.getTime()) {
+              tx.delete(ref);
+              return { expired: true } as const;
+            }
+            let day: string | null;
+            try { day = dueDay(value.timeZone, value.time, now); } catch { return null; }
             if (!day || (value.lastDay && value.lastDay >= day)) return null;
             const deletion = await tx.get(db.collection('accountDeletionRequests').doc(ref.id));
             const profile = await tx.get(db.collection('users').doc(ref.id));
             if (deletion.exists || !profile.exists) return null;
+            const matching = await tx.get(reminders.where('subscription.endpoint', '==', value.subscription.endpoint).limit(2));
+            if (matching.size !== 1) return null;
             tx.update(ref, { lastDay: day });
-            return value.subscription;
+            return { expired: false, subscription: value.subscription, revision: value.revision, day } as const;
           });
           if (!due) return;
+          if (due.expired) {
+            counts.expired++;
+            return;
+          }
           try {
-            await sendNotification(due, null, {
+            await send(due.subscription, null, {
               TTL: 900, timeout: 4000,
-              vapidDetails: { subject: 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
+              vapidDetails: { subject: process.env.PUSH_VAPID_SUBJECT || 'https://mood-log-app-main.vercel.app', publicKey, privateKey },
             });
+            counts.accepted++;
           } catch (error) {
             const status = (error as { statusCode?: number } | null)?.statusCode;
             if (status !== 404 && status !== 410) {
-              console.warn('Push delivery failed', status || 'unknown');
+              counts.failed++;
+              console.warn('Push dispatch failed', status || 'unknown');
               return;
             }
+            counts.expired++;
             await db.runTransaction(async (tx) => {
               const current = (await tx.get(ref)).data();
-              if (current?.subscription?.endpoint === due.endpoint) tx.delete(ref);
+              if (current?.subscription?.endpoint === due.subscription.endpoint
+                && current.revision === due.revision && current.lastDay === due.day) tx.delete(ref);
             });
           }
         };
         for (let offset = 0; offset < batch.docs.length; offset += 10) {
           await Promise.all(batch.docs.slice(offset, offset + 10).map(dispatch));
         }
-        return json({ ok: true });
+        return json({ ok: true, ...counts });
       }
 
       let uid: string;
@@ -108,35 +137,57 @@ export default {
       const reminder = reminders.doc(uid);
       if (request.method === 'GET') {
         const record = (await reminder.get()).data();
-        return json({ publicKey, time: record?.time ?? null, timeZone: record?.timeZone ?? null });
+        return json({
+          publicKey: configured ? publicKey : null,
+          time: record?.time ?? null,
+          timeZone: record?.timeZone ?? null,
+          deviceId: validSubscription(record?.subscription) ? deviceId(record.subscription.endpoint) : null,
+        });
       }
       if (request.method === 'DELETE') {
-        await reminder.delete();
+        await db.runTransaction(async (tx) => {
+          const record = (await tx.get(reminder)).data();
+          if (!record) return;
+          if (record.lastDay) {
+            // Keep only the daily claim so disabling and re-enabling cannot resend today.
+            tx.set(reminder, { lastDay: record.lastDay, disabledAt: record.disabledAt ?? clock().getTime() });
+          } else {
+            tx.delete(reminder);
+          }
+        });
         return json({ ok: true });
       }
       if (request.method !== 'PUT') return json({}, 405);
+      if (!configured) return json({}, 503);
       const raw = await readRequestBodyWithinLimit(request, 4096);
       if (raw === null) return json({}, 413);
       let body;
       try { body = JSON.parse(raw); } catch { return json({}, 400); }
-      const { subscription, time, timeZone } = body ?? {};
-      if (!validSubscription(subscription) || typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+      const { subscription, time, timeZone, consent } = body ?? {};
+      if (consent !== true || !validSubscription(subscription) || typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
         || typeof timeZone !== 'string' || timeZone.length > 80) return json({}, 400);
       try { localClock(timeZone); } catch { return json({}, 400); }
+      const expiresAt = subscription.expirationTime ?? null;
+      if (expiresAt !== null && (!Number.isSafeInteger(expiresAt) || expiresAt <= clock().getTime())) return json({}, 400);
+      const revision = randomUUID();
       const saved = await db.runTransaction(async (tx) => {
         const deletion = await tx.get(db.collection('accountDeletionRequests').doc(uid));
         const profile = await tx.get(db.collection('users').doc(uid));
-        if (deletion.exists || !profile.exists) return false;
+        if (deletion.exists || !profile.exists) return 403;
         const previous = await tx.get(reminder);
+        const matching = await tx.get(reminders.where('subscription.endpoint', '==', subscription.endpoint));
+        if (matching.docs.some(record => record.id !== uid)) return 409;
         tx.set(reminder, {
           subscription: { endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } },
-          time, timeZone, lastDay: previous.data()?.lastDay ?? null,
+          time, timeZone, expiresAt, revision, lastDay: previous.data()?.lastDay ?? null,
         });
-        return true;
+        return 200;
       });
-      return json({ ok: saved }, saved ? 200 : 403);
+      return json({ ok: saved === 200 }, saved);
     } catch {
       return json({ error: 'No pudimos procesar el recordatorio.' }, 503);
     }
-  },
-};
+  };
+}
+
+export default { fetch: createPushReminderHandler() };

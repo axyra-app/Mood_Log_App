@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getFirebaseAdminApp } from '../../api/_lib/firebaseAdmin.ts';
+import pushReminders, { createPushReminderHandler } from '../../api/push-reminders.ts';
+
+test('push opt-in, device replacement, schedule claim, expiry and revocation', async () => {
+  // The Admin helper rejects any project or host other than the loopback demo.
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+  Object.assign(process.env, {
+    NODE_ENV: 'development', MOOD_LOG_USE_FIREBASE_EMULATORS: 'true',
+    FIREBASE_PROJECT_ID: 'demo-mood-log-local',
+    FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+    STORAGE_EMULATOR_HOST: '127.0.0.1:9199',
+    PUSH_PUBLIC_KEY: 'test-public', PUSH_PRIVATE_KEY: 'test-private',
+    PUSH_SCHEDULER_SECRET: randomUUID(),
+  });
+  const app = getFirebaseAdminApp();
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const email = `push-${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const { uid } = await auth.createUser({ email, password });
+  const profile = db.collection('users').doc(uid);
+  const reminder = db.collection('dailyPushReminders').doc(uid);
+  const duplicate = db.collection('dailyPushReminders').doc('duplicate-' + randomUUID());
+  const fakeSubscription = () => ({
+    endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+    keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
+  });
+  const deliveries = new Map();
+  let now = new Date('2040-05-01T23:59:00Z');
+  let expiredEndpoint;
+  const handle = createPushReminderHandler(async ({ endpoint }, payload) => {
+    assert.equal(payload, null);
+    deliveries.set(endpoint, (deliveries.get(endpoint) ?? 0) + 1);
+    if (endpoint === expiredEndpoint) throw Object.assign(new Error('synthetic expiry'), { statusCode: 410 });
+  }, () => now);
+
+  try {
+    await profile.set({ displayName: 'Cuenta ficticia para push' });
+    const signIn = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    });
+    assert.ok(signIn.ok);
+    const { idToken } = await signIn.json();
+    const request = (method, token, body) => handle(new Request('http://127.0.0.1/api/push-reminders', {
+      method, headers: { Authorization: 'Bearer ' + token },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }));
+    const dispatch = () => request('POST', process.env.PUSH_SCHEDULER_SECRET);
+    const subscription = fakeSubscription();
+    const body = { subscription, time: '19:00', timeZone: 'America/Bogota' };
+    assert.equal((await request('PUT', idToken, body)).status, 400);
+    assert.equal((await request('PUT', idToken, { ...body, consent: true, timeZone: 'Invalid/Zone' })).status, 400);
+    assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 200);
+    assert.equal((await request('POST', idToken)).status, 401);
+    assert.ok((await dispatch()).ok);
+    assert.equal(deliveries.has(subscription.endpoint), false);
+    now = new Date('2040-05-02T00:05:00Z');
+    const externalGuard = await pushReminders.fetch(new Request('http://127.0.0.1/api/push-reminders', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + process.env.PUSH_SCHEDULER_SECRET },
+    }));
+    assert.equal(externalGuard.status, 503);
+    await duplicate.set({ subscription, time: body.time, timeZone: body.timeZone });
+    assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 409);
+    await dispatch();
+    assert.equal(deliveries.has(subscription.endpoint), false);
+    await duplicate.delete();
+    for (const response of await Promise.all([dispatch(), dispatch()])) assert.ok(response.ok);
+    assert.equal(deliveries.get(subscription.endpoint), 1);
+    assert.equal((await request('DELETE', idToken)).status, 200);
+    assert.equal((await reminder.get()).data().subscription, undefined);
+    assert.equal((await (await request('GET', idToken)).json()).time, null);
+    const replacement = fakeSubscription();
+    assert.equal((await request('PUT', idToken, { ...body, subscription: replacement, consent: true })).status, 200);
+    const metadata = await (await request('GET', idToken)).json();
+    assert.equal(metadata.timeZone, 'America/Bogota');
+    assert.equal(metadata.time, '19:00');
+    assert.match(metadata.deviceId, /^[0-9a-f]{64}$/);
+    assert.equal(JSON.stringify(metadata).includes(replacement.endpoint), false);
+    await dispatch();
+    assert.equal(deliveries.has(replacement.endpoint), false);
+
+    expiredEndpoint = replacement.endpoint;
+    now = new Date('2040-05-03T00:05:00Z');
+    assert.ok((await dispatch()).ok);
+    assert.equal(deliveries.get(replacement.endpoint), 1);
+    assert.equal((await reminder.get()).exists, false);
+    const finite = { ...fakeSubscription(), expirationTime: now.getTime() + 1000 };
+    assert.equal((await request('PUT', idToken, { ...body, subscription: finite, consent: true })).status, 200);
+    now = new Date(now.getTime() + 2000);
+    await dispatch();
+    assert.equal(deliveries.has(finite.endpoint), false);
+    assert.equal((await reminder.get()).exists, false);
+
+    assert.equal((await request('PUT', idToken, { ...body, consent: true })).status, 200);
+    delete process.env.PUSH_PRIVATE_KEY;
+    assert.equal((await request('DELETE', idToken)).status, 200);
+    assert.equal((await reminder.get()).exists, false);
+  } finally {
+    await Promise.all([duplicate.delete(), reminder.delete(), profile.delete(), auth.deleteUser(uid)]);
+  }
+});

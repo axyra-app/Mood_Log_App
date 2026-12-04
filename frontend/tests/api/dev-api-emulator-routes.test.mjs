@@ -7,6 +7,7 @@ const routeCases = [
   ['/api/ai', 'POST', 503],
   ['/api/delete-account', 'POST', 503],
   ['/api/legal-acceptance', 'GET', 401],
+  ['/api/push-reminders', 'GET', 401],
   ['/api/sensitive-data-consent', 'GET', 401],
   ['/api/user-data-export', 'POST', 401],
 ];

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { generateVAPIDKeys } from 'web-push';
 import { createDevApiEmulatorHandlers } from './devApiEmulatorRoutes.mjs';
 
 const expectedEnvironment = {
@@ -18,6 +19,12 @@ for (const [key, value] of Object.entries(expectedEnvironment)) {
   }
   process.env[key] = value;
 }
+
+const { publicKey, privateKey } = generateVAPIDKeys();
+process.env.PUSH_PUBLIC_KEY = publicKey;
+process.env.PUSH_PRIVATE_KEY = privateKey;
+// The loopback bridge exposes user operations only.
+process.env.PUSH_SCHEDULER_SECRET = crypto.randomUUID();
 
 const handlers = await createDevApiEmulatorHandlers();
 

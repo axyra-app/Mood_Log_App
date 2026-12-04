@@ -49,7 +49,7 @@ const ForgotPassword: React.FC = () => {
       setLoading(true);
 
       // Enviar email de recuperación usando Firebase
-      await sendPasswordResetEmail(auth, email, {
+      await sendPasswordResetEmail(auth, email.trim(), {
         url: `${window.location.origin}/login`,
         handleCodeInApp: false,
       });
@@ -167,7 +167,7 @@ const ForgotPassword: React.FC = () => {
                       </div>
                       <div className='flex items-start space-x-3'>
                         <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>2</div>
-                        <p className='font-medium'>Busca el email de <strong>"Reset your password for Mood Log App"</strong></p>
+                        <p className='font-medium'>Busca el correo de Mood Log para restablecer tu contraseña</p>
                       </div>
                       <div className='flex items-start space-x-3'>
                         <div className='w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold mt-0.5'>3</div>

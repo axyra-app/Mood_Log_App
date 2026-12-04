@@ -21,10 +21,11 @@
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-mood-log-rules --config ../firebase.json \"node --test --test-concurrency=1 tests/security/*.test.mjs\"",
     "test:api": "node --experimental-strip-types --test tests/api/*.test.mjs",
     "test:config": "node --test tests/config/*.test.mjs",
-    "test:unit": "node --experimental-strip-types --test tests/moodMetrics.test.mjs tests/analytics.test.mjs tests/healthContext.test.mjs tests/protectedRouteDecision.test.mjs tests/adultEligibility.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/moodMetrics.test.mjs tests/analytics.test.mjs tests/healthContext.test.mjs tests/protectedRouteDecision.test.mjs tests/adultEligibility.test.mjs tests/dailyPhrase.test.mjs",
     "verify:pwa": "node scripts/verifyPwaBuild.mjs",
     "vercel-build": "npm run build",
-    "test:design": "playwright test --config playwright.design.config.ts"
+    "test:design": "playwright test --config playwright.design.config.ts",
+    "test:push:local": "node --experimental-strip-types --test tests/api/push-reminders-emulator.local.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
