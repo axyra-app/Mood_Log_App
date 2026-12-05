@@ -4,6 +4,8 @@
   min-height: 100dvh;
   isolation: isolate;
 }
+/* Explicit ink on the text elements also refreshes in WebKit on a theme change. */
+.field-home :is(h1, h2, h3), .field-nav a, .field-footer > div a { color: var(--mood-text); }
 .field-wrap { width: min(100% - clamp(2rem, 8vw, 8rem), 76rem); margin-inline: auto; }
 .field-bar, .field-nav, .field-brand, .field-actions, .field-primary, .field-text-link {
   display: flex; align-items: center;
