@@ -27,11 +27,11 @@ for (const width of [1440, 375]) {
       return (light + 0.05) / (dark + 0.05);
     });
     expect(contrast).toBeGreaterThanOrEqual(4.5);
-    const how = page.getByRole('link', { name: 'Cómo funciona' });
+    const how = page.getByRole('link', { name: 'Ver cómo funciona', exact: true });
     await how.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#como-funciona$/);
-    await expect(page.getByRole('heading', { name: 'Vuelve a lo que sentiste.' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Un diario a tu ritmo.' })).toBeInViewport();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const position of [0, 1, 2, 3, 4, 5]) {
