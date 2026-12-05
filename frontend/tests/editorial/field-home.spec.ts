@@ -28,12 +28,21 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await page.locator('.field-intro').evaluate(e => getComputedStyle(e).animationName)).toBe('none');
 
       const contrast = await page.locator('.field-hero :is(h1, em, p, a), .field-method :is(h2, h3, p), .field-privacy-inner :is(h2, p, a)').evaluateAll(nodes => {
-        const light = (value: string) => value.match(/[0-9.]+/g)!.slice(0, 3).map(Number)
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        const rgba = (css: string) => {
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = css;
+          ctx.fillRect(0, 0, 1, 1);
+          return ctx.getImageData(0, 0, 1, 1).data;
+        };
+        const light = (css: string) => Array.from(rgba(css)).slice(0, 3)
           .map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
           .reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
         return nodes.map(el => {
           let parent: Element | null = el;
-          while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
+          while (parent && rgba(getComputedStyle(parent).backgroundColor)[3] === 0) parent = parent.parentElement;
           const ink = light(getComputedStyle(el).color);
           const paper = light(getComputedStyle(parent ?? document.body).backgroundColor);
           return { text: el.textContent, ratio: (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) };
