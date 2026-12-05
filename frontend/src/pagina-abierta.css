@@ -1,84 +1,53 @@
+/* Shared ink-and-paper system: neutral canvas, one pine accent. */
 :root {
-  --mood-canvas: #f5f0e8;
-  --mood-surface: #fffaf3;
-  --mood-surface-muted: #eee6df;
-  --mood-text: #282027;
-  --mood-text-muted: #65565f;
-  --mood-border: #d5c6bb;
-  --mood-action: #614456;
-  --mood-action-text: #fff9f1;
+  --mood-canvas: #f7f6f0;
+  --mood-surface: #fffef9;
+  --mood-surface-muted: #e8ede5;
+  --mood-text: #182723;
+  --mood-text-muted: #455852;
+  --mood-border: #c5cdc3;
+  --mood-action: #164e41;
+  --mood-action-text: #fffefa;
   --mood-gradient: none;
-  --editorial-panel: #f1e9e3;
-  --editorial-title: #422d3d;
-  --editorial-copy: #362e35;
-  --editorial-tag: #e8dce3;
-  --editorial-tag-text: #4f3749;
-  --editorial-control: #826e7d;
+  --editorial-panel: #e8ede5;
+  --editorial-title: #173a31;
+  --editorial-copy: #243e36;
+  --editorial-tag: #dce8df;
+  --editorial-tag-text: #1e4a3b;
+  --editorial-control: #657972;
   --editorial-danger: #88333e;
-  --book-accent: #614456;
+  --book-accent: #164e41;
   --book-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --field-art-paper: #dce8df;
+  --field-art-ink: #346653;
+  --field-action-hover: #103d33;
 }
 :root.dark {
-  --mood-canvas: #211f22;
-  --mood-surface: #2b282c;
-  --mood-surface-muted: #38343c;
-  --mood-text: #f9eee7;
-  --mood-text-muted: #cfc4cc;
-  --mood-border: #64505e;
-  --mood-action: #d4c2dc;
-  --mood-action-text: #302335;
-  --book-accent: #d4c2dc;
-  --editorial-panel: #35313a;
-  --editorial-title: #eedff1;
-  --editorial-copy: #e3d9e1;
-  --editorial-tag: #4b4052;
-  --editorial-tag-text: #f2e5f4;
-  --editorial-control: #ad9daa;
+  --mood-canvas: #151e1b;
+  --mood-surface: #202c27;
+  --mood-surface-muted: #2b3b33;
+  --mood-text: #f0f2e8;
+  --mood-text-muted: #c2d0c6;
+  --mood-border: #52645a;
+  --mood-action: #a6d5bf;
+  --mood-action-text: #142a23;
+  --editorial-panel: #2b3b33;
+  --editorial-title: #e2f1e7;
+  --editorial-copy: #d8e5db;
+  --editorial-tag: #345245;
+  --editorial-tag-text: #e0f0e5;
+  --editorial-control: #9aae9f;
   --editorial-danger: #ffb5bd;
+  --book-accent: #a6d5bf;
+  --field-art-paper: #23362d;
+  --field-art-ink: #9bc8af;
+  --field-action-hover: #bce3cf;
 }
 
 html { scroll-behavior: auto; }
 :focus-visible { outline-color: var(--book-accent); }
-.open-book { min-height: 100dvh; background: var(--mood-canvas); color: var(--mood-text); }
-.book-wrap { width: min(100% - 40px, 1200px); margin-inline: auto; }
-.book-bar, .book-actions { display: flex; align-items: center; gap: 12px 22px; }
-.book-bar { justify-content: space-between; flex-wrap: wrap; padding-block: 12px; border-bottom: 1px solid var(--mood-border); }
-.book-actions { flex-wrap: wrap; }
-.book-actions a, .book-theme, .book-close a { min-height: 44px; display: inline-flex; align-items: center; }
-.open-book a:not(.book-primary) { color: var(--book-accent); text-decoration: underline; text-underline-offset: 0.25em; }
-.book-theme { cursor: pointer; color: var(--mood-text); }
-.book-spread, .book-how { display: grid; gap: 24px; align-items: start; padding-block: clamp(38px, 7vw, 105px); border-bottom: 1px solid var(--mood-border); }
-.book-spread { align-items: stretch; }
-.open-book h1, .open-book h2, .open-book h3 { font-family: var(--book-serif); font-weight: 500; line-height: 1.04; text-wrap: balance; }
-.open-book h1 { font-size: clamp(2.75rem, 5.5vw, 5.6rem); max-width: 13ch; letter-spacing: -0.045em; }
-.open-book h2 { font-size: clamp(2rem, 4vw, 3.6rem); letter-spacing: -0.035em; }
-.open-book h3 { font-size: 1.65rem; }
-.open-book h1 + p, .open-book h2 + p, .open-book h3 + p { margin-top: 0.85rem; }
-.book-intro > p, .book-how > p, .book-close p { color: var(--mood-text-muted); max-width: 50ch; }
-.book-intro > p { font-size: clamp(1.125rem, 2vw, 1.45rem); max-width: 28ch; }
-.book-start { margin-top: 22px; }
-.book-primary { display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; min-height: 48px; background: var(--mood-action); color: var(--mood-action-text); font-weight: 650; border-radius: 5px; }
-.book-primary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.book-paper { min-width: 0; background: var(--mood-surface); border: 1px solid var(--mood-border); padding: clamp(18px, 4vw, 48px); }
-.book-cover-guide { border-start-start-radius: 2px; border-end-start-radius: 2px; border-inline-start: 3px double var(--mood-border); }
-.book-meta { color: var(--book-accent); font-size: 0.78rem; letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; margin-bottom: 18px; }
-.book-cover-guide .book-meta { border-bottom: 1px solid var(--mood-border); padding-bottom: 14px; }
-.book-guide-list { list-style: none; margin-top: 18px; padding: 0; }
-.book-guide-list li { padding-block: 12px; color: var(--mood-text-muted); }
-.book-guide-list li + li { border-top: 1px solid var(--mood-border); }
-.book-how > p { align-self: center; }
-.book-close { display: grid; justify-items: start; gap: 10px; padding-block: clamp(38px, 7vw, 100px); }
-.book-footer { border-top: 1px solid var(--mood-border); border-bottom: 0; }
-@media (min-width: 760px) {
-  .book-spread { grid-template-columns: 1fr 0.86fr; gap: clamp(36px, 7vw, 100px); }
-  .book-how { grid-template-columns: 0.8fr 1fr; gap: clamp(32px, 7vw, 100px); }
-}
-@media (max-width: 759px) {
-  .book-start { align-items: flex-start; flex-direction: column; gap: 3px; }
-}
-
 /* The signed-in pages share a reading width, ruled sections and quiet controls. */
-.App > :not(.open-book) h1,
+.App > :not(.field-home) h1,
 .diary-page h2,
 .diary-page h3 {
   font-family: var(--book-serif);
@@ -146,14 +115,6 @@ html { scroll-behavior: auto; }
 }
 .diary-daily-phrase { margin-top: 18px; max-width: 56ch; border-inline-start: 1px solid var(--mood-border); padding-inline-start: 12px; color: var(--mood-text-muted); font-family: var(--book-serif); font-size: 1.125rem; line-height: 1.4; }
 .diary-daily-label { font: 650 0.75rem/1.4 system-ui, sans-serif; color: var(--book-accent); margin-bottom: 3px; }
-.open-book .book-bar .book-brand { text-decoration: none; }
-.open-book .book-brand .logo-copy span:first-child { color: var(--book-accent); }
-@media (max-width: 759px) {
-  .book-bar { column-gap: 10px; }
-  .book-bar .book-actions { font-size: 0.875rem; gap: 10px; }
-  .book-spread { padding-block: 36px; }
-  .book-intro { grid-area: auto; }
-}
 .diary-document { max-width: 740px; overflow-wrap: anywhere; }
 .diary-document h1 { font-size: clamp(2.15rem, 6vw, 3.65rem); font-weight: 500; }
 .diary-document section { padding-block: 4px 20px; }
@@ -309,16 +270,16 @@ html { scroll-behavior: auto; }
 
 /* Quiet surfaces for settings and the supporting form controls. */
 .App {
-  --color-gray-50: #faf5ef;
-  --color-gray-100: #eee7e1;
-  --color-gray-200: #e4dbd5;
-  --color-gray-300: #d6c9d2;
-  --color-gray-400: #ac9da8;
-  --color-gray-500: #746571;
-  --color-gray-600: #61535f;
-  --color-gray-700: #463d46;
-  --color-gray-800: #302b32;
-  --color-gray-900: #252125;
+  --color-gray-50: #f4f6f1;
+  --color-gray-100: #eaf0ea;
+  --color-gray-200: #d9e3da;
+  --color-gray-300: #c2d0c6;
+  --color-gray-400: #a4b5aa;
+  --color-gray-500: #62766c;
+  --color-gray-600: #455852;
+  --color-gray-700: #344741;
+  --color-gray-800: #263832;
+  --color-gray-900: #182723;
 }
 .App :is(.diary-page, .auth-book) .text-gray-500 { color: var(--mood-text-muted); }
 html:not(.dark) .App :is(.diary-page, .auth-book) .text-gray-400 { color: var(--mood-text-muted); }
@@ -339,3 +300,29 @@ html:not(.dark) .App :is(.diary-page, .auth-book) .text-gray-400 { color: var(--
   .mia-dock-minimized .mia-header > div:first-child { display: none; }
   .mia-dock-minimized .mia-header > div:last-child { margin-inline-start: 0; gap: 0; }
 }
+
+.diary-home .diary-home-opening {
+  display: grid;
+  align-items: stretch;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin-bottom: 2rem;
+  padding-block: 0 clamp(1.15rem, 3vw, 2rem);
+}
+.diary-today { min-width: 0; }
+.diary-today-label { margin-bottom: .7rem; color: var(--book-accent); font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.diary-today h2 { font-size: clamp(2.55rem, 5.5vw, 4.75rem); line-height: 1; font-weight: 500; letter-spacing: -.045em; text-wrap: balance; max-width: 13ch; }
+.diary-today-copy { max-width: 43ch; margin-top: .85rem; color: var(--mood-text-muted); }
+.diary-home-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem 1.15rem; margin-top: 1.15rem; }
+.diary-home-actions .diary-register { margin: 0; background: var(--mood-action); color: var(--mood-action-text); display: inline-flex; align-items: center; gap: .5rem; }
+.diary-home-actions .diary-register:hover { background: var(--field-action-hover); }
+.diary-today-note { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.diary-today-note .diary-daily-phrase { margin: 0; padding: 1rem; background: var(--editorial-panel); border: 0; border-inline-start: 2px solid var(--book-accent); color: var(--editorial-copy); width: 100%; font-size: clamp(1.16rem, 2.4vw, 1.7rem); }
+.diary-today-note .diary-daily-label { margin: 0 0 .5rem; }
+@media (min-width: 48rem) {
+  .diary-home .diary-home-opening { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); }
+}
+
+/* Recovery states still use these shared panel/primary styles. */
+.book-paper { min-width: 0; background: var(--mood-surface); border: 1px solid var(--mood-border); padding: clamp(18px, 4vw, 48px); }
+.book-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .7rem 1rem; border-radius: .25rem; font-weight: 650; background: var(--mood-action); color: var(--mood-action-text); }
+.book-primary:hover { background: var(--field-action-hover); }

@@ -129,3 +129,15 @@
 .access-choice input[type='checkbox'] { flex: 0 0 24px; width: 24px; height: 24px; accent-color: var(--book-accent); }
 .access-choice label { padding-block: .3rem; }
 .access-page :is(a, button, input):focus-visible { outline: 2px solid var(--book-accent); outline-offset: 2px; }
+
+/* Desktop reads as one composed spread. Phones get a single form column. */
+.access-layout { max-width: 65rem; margin: clamp(1.5rem, 5vw, 3.6rem) auto 0; }
+.access-layout .access-paper { margin-block-start: 0; }
+.access-art { display: none; }
+.access-art svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 54rem) {
+  .access-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+  .access-layout--wide { grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); }
+  .access-layout .access-paper { width: 100%; max-width: none; margin-inline: 0; }
+  .access-art { display: block; aspect-ratio: .87; color: var(--field-art-ink); background: var(--field-art-paper); border: 1px solid var(--mood-border); overflow: hidden; }
+}

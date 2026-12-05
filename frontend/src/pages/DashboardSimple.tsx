@@ -1,9 +1,9 @@
-import { Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { ArrowRight, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DailyPhrase from '../components/DailyPhrase';
 import LateralSidebar from '../components/LateralSidebar';
-import Logo from '../components/Logo';
+import FieldMark from '../components/FieldMark';
 import MoodHistoryPanel from '../components/MoodHistoryPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -62,9 +62,9 @@ const DashboardSimple: React.FC = () => {
         <div className='max-w-7xl mx-auto mobile-padding'>
           <div className='flex justify-between items-center py-3 sm:py-4'>
             <div className='flex items-center space-x-2 sm:space-x-3'>
-              <Logo size='sm' showText={false} />
+              <FieldMark size={26} />
               <h1 className={`text-lg sm:text-xl lg:text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                MOOD LOG
+                Mood Log
               </h1>
             </div>
 
@@ -125,22 +125,22 @@ const DashboardSimple: React.FC = () => {
           </div>
         )}
 
-        {/* Welcome Section */}
-        <section className='diary-opening'>
-          <h2 className={`mobile-heading font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-            ¿Cómo te sentiste hoy?
-          </h2>
-          <p className={`mobile-text ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-            Puedes guardar cómo te sientes ahora y volver a este momento después.
-          </p>
-
-          <button type='button' className='btn-primary diary-register' onClick={() => navigate('/mood-flow')}>
-            Registrar mi ánimo
-          </button>
-          <DailyPhrase />
-          {!empty && (
-            <Link to='/settings#recordatorio-diario' className='diary-link'>Configurar recordatorio</Link>
-          )}
+        <section className='diary-opening diary-home-opening' aria-labelledby='today-heading'>
+          <div className='diary-today'>
+            <p className='diary-today-label'>Hoy · {new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}</p>
+            <h2 id='today-heading'>¿Cómo te sentiste hoy?</h2>
+            <p className='diary-today-copy'>Registra cómo te sientes ahora. Si quieres, también puedes escribir sobre tu día.</p>
+            <div className='diary-home-actions'>
+              <button type='button' className='btn-primary diary-register' onClick={() => navigate('/mood-flow')}>
+                Registrar mi ánimo <ArrowRight size={17} aria-hidden='true' />
+              </button>
+              <Link to='/journal' className='diary-link'>Ir al diario</Link>
+            </div>
+          </div>
+          <div className='diary-today-note'>
+            <DailyPhrase />
+            {!empty && <Link to='/settings#recordatorio-diario' className='diary-link'>Configurar recordatorio</Link>}
+          </div>
         </section>
         {!hasMood && !hasJournal && (moodLoading || journalLoading) && <p role='status' className='text-sm'>Cargando tus registros…</p>}
 

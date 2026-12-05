@@ -2,6 +2,8 @@ import { Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import FieldArtwork from './FieldArtwork';
+import FieldMark from './FieldMark';
 import './AccessPage.css';
 
 type Props = {
@@ -19,12 +21,7 @@ export default function AccessPage({ chapter, title, intro, wide, children }: Pr
     <div className='access-page safe-area-top safe-area-bottom'>
       <header className='access-bar'>
         <Link className='access-brand' to='/' aria-label='Mood Log, inicio'>
-          <svg width='23' height='23' viewBox='0 0 24 24' fill='none' aria-hidden='true' focusable='false'>
-            <rect x='2' y='2' width='20' height='20' rx='5' stroke='currentColor' strokeWidth='1.4' />
-            <circle cx='8.5' cy='9' r='1.2' fill='currentColor' />
-            <circle cx='15.5' cy='9' r='1.2' fill='currentColor' />
-            <path d='M7.25 14c2.3 2.6 7.2 2.6 9.5 0' stroke='currentColor' strokeWidth='1.4' strokeLinecap='round' />
-          </svg>
+          <FieldMark />
           <span>Mood Log</span>
         </Link>
         <button className='access-theme' type='button' onClick={toggleDarkMode}
@@ -33,14 +30,17 @@ export default function AccessPage({ chapter, title, intro, wide, children }: Pr
           {isDarkMode ? 'Modo claro' : 'Modo oscuro'}
         </button>
       </header>
-      <main className={'access-paper' + (wide ? ' access-paper--wide' : '')} aria-labelledby='access-title'>
-        <div className='access-heading'>
-          <span className='access-chapter'>{chapter}</span>
-          <h1 id='access-title'>{title}</h1>
-          {intro && <p>{intro}</p>}
-        </div>
-        {children}
-      </main>
+      <div className={'access-layout' + (wide ? ' access-layout--wide' : '')}>
+        <div className="access-art" aria-hidden="true"><FieldArtwork /></div>
+        <main className={'access-paper' + (wide ? ' access-paper--wide' : '')} aria-labelledby='access-title'>
+          <div className='access-heading'>
+            <span className='access-chapter'>{chapter}</span>
+            <h1 id='access-title'>{title}</h1>
+            {intro && <p>{intro}</p>}
+          </div>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

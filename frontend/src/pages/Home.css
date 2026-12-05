@@ -1,0 +1,71 @@
+.field-home {
+  background: var(--mood-canvas);
+  color: var(--mood-text);
+  min-height: 100dvh;
+  isolation: isolate;
+}
+/* Explicit ink on the text elements also refreshes in WebKit on a theme change. */
+.field-home :is(h1, h2, h3), .field-nav a, .field-footer > div a { color: var(--mood-text); }
+.field-wrap { width: min(100% - clamp(2rem, 8vw, 8rem), 76rem); margin-inline: auto; }
+.field-bar, .field-nav, .field-brand, .field-actions, .field-primary, .field-text-link {
+  display: flex; align-items: center;
+}
+.field-bar { min-height: 4.65rem; justify-content: space-between; gap: .65rem; border-bottom: 1px solid var(--mood-border); }
+.field-brand { font: 650 1.15rem/1.1 var(--book-serif); gap: .55rem; color: var(--mood-text); min-height: 44px; }
+.field-brand svg { color: var(--book-accent); flex: none; }
+.field-nav { gap: clamp(.5rem, 2.6vw, 1.9rem); }
+.field-nav a, .field-footer a { min-height: 44px; display: inline-flex; align-items: center; gap: .25rem; }
+.field-nav a, .field-footer > div { font-size: .875rem; font-weight: 550; }
+.field-theme { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 50%; color: var(--book-accent); cursor: pointer; }
+.field-theme:hover { background: var(--mood-surface-muted); }
+.field-skip { position: fixed; inset: .75rem auto auto .75rem; transform: translateY(-200%); padding: .65rem; z-index: 50; background: var(--mood-surface); color: var(--book-accent); }
+.field-skip:focus { transform: none; }
+.field-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(1.75rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6.8vw, 6rem); }
+.field-hero h1, .field-home h2 { font-family: var(--book-serif); font-weight: 500; letter-spacing: -.052em; line-height: .99; text-wrap: balance; }
+.field-hero h1 { font-size: clamp(3rem, 6vw, 6.05rem); max-width: 14ch; }
+.field-hero h1 em { display: block; color: var(--book-accent); font-weight: 400; }
+.field-label { color: var(--book-accent); font-size: .75rem; font-weight: 700; letter-spacing: .125em; text-transform: uppercase; margin-bottom: 1rem; }
+.field-description, .field-steps p, .field-privacy p:not(.field-label) { color: var(--mood-text-muted); line-height: 1.6; }
+.field-description { font-size: clamp(1rem, 1.45vw, 1.2rem); max-width: 36ch; margin-top: 1.25rem; }
+.field-actions { gap: .4rem 1.5rem; flex-wrap: wrap; margin-top: 1.65rem; }
+.field-primary, .field-text-link { display: inline-flex; justify-content: center; gap: .55rem; min-height: 48px; font-weight: 650; font-size: .93rem; }
+.field-primary { background: var(--mood-action); color: var(--mood-action-text); padding: .7rem 1rem; border-radius: .25rem; transition: background-color 140ms ease; }
+.field-primary:hover { background: var(--field-action-hover); }
+.field-primary svg, .field-text-link svg { flex: none; }
+.field-text-link { color: var(--book-accent); text-decoration: underline; text-underline-offset: .28em; }
+.field-nav a:hover, .field-footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.field-art { background: var(--field-art-paper); color: var(--field-art-ink); border: 1px solid var(--mood-border); aspect-ratio: 1.09; overflow: hidden; margin: 0; display: grid; }
+.field-artwork { display: block; width: 100%; height: 100%; min-height: 0; }
+.field-guide { stroke: currentColor; stroke-dasharray: 2 5; opacity: .45; }
+.field-method { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 1.75rem clamp(2rem, 7vw, 7rem); padding-block: clamp(2.75rem, 7vw, 6.5rem); border-top: 1px solid var(--mood-border); scroll-margin-block-start: 1.25rem; }
+.field-home h2 { font-size: clamp(2.35rem, 4.5vw, 4.3rem); max-width: 14ch; }
+.field-steps { margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--mood-border); }
+.field-steps li { display: grid; grid-template-columns: 1.9rem 1fr; gap: .7rem; padding: 1rem 0; }
+.field-steps li + li { border-top: 1px solid var(--mood-border); }
+.field-steps li > span { font: 650 .8rem/1.9 ui-monospace, monospace; color: var(--book-accent); }
+.field-steps h3 { font-weight: 700; }
+.field-steps p { margin-top: .15rem; }
+.field-privacy { background: var(--mood-surface-muted); border-block: 1px solid var(--mood-border); }
+.field-privacy-inner, .field-close { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; padding-block: clamp(2.75rem, 6vw, 5.75rem); }
+.field-privacy p:not(.field-label) { margin-top: .85rem; max-width: 49ch; }
+.field-footer { border-bottom: none; border-top: 1px solid var(--mood-border); }
+.field-footer > div { display: flex; gap: 1rem; }
+@media (min-width: 48rem) {
+  .field-intro { animation: field-enter 340ms cubic-bezier(.2,.78,.24,1) both; }
+  @keyframes field-enter { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+}
+@media (max-width: 47.99rem) {
+  .field-hero, .field-method { grid-template-columns: minmax(0, 1fr); }
+  .field-nav-how { display: none !important; }
+  .field-hero h1 { max-width: 14ch; font-size: clamp(2.7rem, 11vw, 4.7rem); }
+  .field-art { aspect-ratio: 1.68; }
+  .field-description { max-width: 34ch; }
+}
+@media (max-width: 22rem) {
+  .field-actions { align-items: start; flex-direction: column; }
+  .field-brand { font-size: 1.02rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-intro { animation: none; }
+  .field-primary { transition: none; }
+}
