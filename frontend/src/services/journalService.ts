@@ -85,13 +85,14 @@ export const updateJournalEntry = async (entryId: string, updates: Partial<Journ
     // Clean data to remove undefined values
     const cleanUpdates: Record<string, any> = { ...updates };
     
-    // Remove undefined values to avoid Firebase errors
+    // The editor uses null when there is no analysis. Omit it rather than
+    // sending a value rejected by Firestore or overwriting a saved analysis.
     Object.keys(cleanUpdates).forEach(key => {
-      if (cleanUpdates[key] === undefined) {
+      if (cleanUpdates[key] === undefined || (key === 'aiAnalysis' && cleanUpdates[key] === null)) {
         delete cleanUpdates[key];
       }
     });
-    
+
     await updateDoc(entryRef, {
       ...cleanUpdates,
       updatedAt: serverTimestamp(),
