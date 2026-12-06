@@ -70,30 +70,7 @@ export const useNotifications = (userId: string) => {
             };
           });
 
-          // Verificar si el usuario necesita completar perfil
-          // Solo crear notificación si el usuario está completamente cargado y le faltan datos
-          // Verificar displayName y username (campos requeridos en CompleteProfile)
-          const needsProfileCompletion = user && (!user.displayName || !user.username);
-          
-          // Crear notificación de perfil incompleto si es necesario
-          const profileNotification = needsProfileCompletion ? {
-            id: 'profile-incomplete',
-            userId: userId,
-            type: 'profile_incomplete' as const,
-            title: 'Perfil Incompleto',
-            message: 'Necesitas completar tu perfil para acceder a todas las funcionalidades',
-            isRead: false,
-            createdAt: new Date(),
-            data: null,
-          } : null;
-
-          // Combinar notificaciones
-          const allNotifications = [
-            ...(profileNotification ? [profileNotification] : []),
-            ...notificationsData
-          ];
-
-          setNotifications(allNotifications);
+          setNotifications(notificationsData.filter((item) => item.type !== 'profile_incomplete'));
           setError(null);
         } catch (err) {
           logSanitizedClientError('Notification processing failed', err);

@@ -4,34 +4,22 @@ import { hasCurrentAdultEligibility, useAuth } from '../contexts/AuthContext';
 import { hasCurrentLegalAcceptance } from '../services/legalAcceptanceService';
 import { getProtectedRouteDecision } from '../utils/protectedRouteDecision';
 
-interface ProtectedRouteProps {
-  children: React.ReactNode;
-  allowIncompleteProfile?: boolean;
-}
-
 const LoadingState: React.FC = () => (
   <main className='editorial-status mood-canvas' role='status'>
     <p>Verificando acceso…</p>
   </main>
 );
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowIncompleteProfile = false }) => {
+const SessionGate = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const [acceptanceState, setAcceptanceState] = useState<'checking' | 'current' | 'required' | 'error'>('checking');
   const [retryCount, setRetryCount] = useState(0);
   const adultEligible = hasCurrentAdultEligibility(user);
-  const needsProfileCompletion = Boolean(user && (
-    !user.displayName
-    || !user.username
-    || user.displayName === user.email?.split('@')[0]
-  ));
   const decision = getProtectedRouteDecision({
     loading,
     isAuthenticated: Boolean(user),
     adultEligible,
     acceptanceState,
-    needsProfileCompletion,
-    allowIncompleteProfile,
   });
 
   useEffect(() => {
@@ -75,9 +63,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowIncomple
     );
   }
 
-  if (decision === 'complete-profile') return <Navigate to='/complete-profile' replace />;
-
   return <>{children}</>;
 };
 
-export default ProtectedRoute;
+export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  // A new account starts with its own consent check, never the preceding account's state.
+  return <SessionGate key={loading ? 'loading' : user?.uid ?? 'anonymous'}>{children}</SessionGate>;
+}

@@ -8,7 +8,7 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { saveAdultEligibility } from '../services/ageEligibilityService';
 import { analyticsEvents, hasCurrentAnalyticsConsent, setAnalyticsConsent } from '../services/analytics';
@@ -25,7 +25,6 @@ interface User {
   email: string | null;
   displayName: string | null;
   role: 'user';
-  username?: string;
   createdAt?: any;
   updatedAt?: any;
   firstName?: string;
@@ -41,19 +40,6 @@ interface User {
 
 export const hasCurrentAdultEligibility = (user: User | null): boolean =>
   hasCurrentAdultEligibilityMarker(user?.adultEligibility);
-
-type UserProfileUpdates = {
-  displayName?: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  photoURL?: string;
-  dateOfBirth?: string;
-  gender?: string;
-  location?: string;
-  bio?: string;
-};
 
 interface AuthContextType {
   user: User | null;
@@ -71,7 +57,7 @@ interface AuthContextType {
   retryLegalAcceptance: () => Promise<void>;
   confirmAdultEligibility: (confirmedAdult: boolean) => Promise<void>;
   logout: () => Promise<void>;
-  updateUserProfile: (updates: UserProfileUpdates) => Promise<void>;
+  updateUserProfile: (displayName: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -123,6 +109,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
 
+      setLoading(true);
+      setProfileLoaded(false);
+      setUser(null);
+
       try {
         if (firebaseUser) {
           try {
@@ -144,7 +134,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
                 displayName: userData.displayName || firebaseUser.displayName || null,
-                username: userData.username,
                 role: 'user',
                 createdAt: userData.createdAt,
                 updatedAt: userData.updatedAt,
@@ -154,41 +143,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 adultEligibility: userData.adultEligibility,
               };
 
-              // Verificar si necesita completar perfil
-              // Un usuario necesita completar perfil si:
-              // 1. No tiene displayName o username (campos requeridos en CompleteProfile)
-              // 2. O si es un usuario básico creado automáticamente
-              const needsProfileCompletion = !userData.displayName || 
-                                           !userData.username || 
-                                           userData.displayName === firebaseUser.email?.split('@')[0];
-              
-              if (needsProfileCompletion) {
-                // Establecer el usuario con datos básicos para redirigir a completar perfil
-                const basicUserData: User = {
-                  uid: firebaseUser.uid,
-                  email: firebaseUser.email,
-                  displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || null,
-                  username: firebaseUser.email?.split('@')[0],
-                  role: 'user',
-                  adultEligibility: userData.adultEligibility,
-                };
-                if (isMounted && currentRevision === authRevision) {
-                  setUser(basicUserData);
-                  setProfileLoaded(true);
-                }
-              } else {
-                if (isMounted && currentRevision === authRevision) {
-                  setUser(userDataWithAuth);
-                  setProfileLoaded(true);
-                }
-              }
+              setUser(userDataWithAuth);
+              setProfileLoaded(true);
             } else {
               // Si no existe el documento, crear uno básico para usuarios de Google
               const basicUserData = {
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0],
-                username: firebaseUser.email?.split('@')[0],
-                role: 'user', // Por defecto, se completará en el formulario
+                role: 'user',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
               };
@@ -200,12 +162,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 console.error('Error creating basic profile:', getSafeAuthErrorCode(error));
               }
 
-              // Crear usuario básico para el estado - siempre necesita completar perfil
+              // Crear el estado de la cuenta para la sesión actual
               const userDataWithAuth: User = {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || null,
-                username: firebaseUser.email?.split('@')[0],
                 role: 'user',
               };
               if (isMounted && currentRevision === authRevision) {
@@ -283,7 +244,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const userData = {
         email: email,
         displayName: email.split('@')[0],
-        username: email.split('@')[0],
         role: 'user',
         adultEligibility: {
           isAdult: true,
@@ -384,7 +344,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         await setDoc(profileRef, {
           email: result.user.email,
           displayName: result.user.displayName || result.user.email?.split('@')[0],
-          username: result.user.email?.split('@')[0],
           role: 'user',
           adultEligibility: {
             isAdult: true,
@@ -482,81 +441,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const updateUserProfile = async (updates: UserProfileUpdates) => {
-    try {
-      if (!user) throw new Error('No user logged in');
-
-      
-
-      // Actualizar en Firestore
-      const userRef = doc(db, 'users', user.uid);
-      const updateData = {
-        ...updates,
-        updatedAt: serverTimestamp(),
-      };
-      
-      
-      
-      await setDoc(
-        userRef,
-        updateData,
-        { merge: true }
-      );
-
-      
-
-      // Actualizar el estado local del usuario
-      const updatedUser = { ...user, ...updates };
-      setUser(updatedUser);
-      
-      
-
-      // Forzar una recarga del estado del usuario para actualizar las verificaciones
-      await refreshUserState();
-
-      // User profile updated
-    } catch (error: any) {
-      console.error('Updating user profile failed:', getSafeAuthErrorCode(error));
-      throw new Error(getAuthErrorMessage(error));
+  const updateUserProfile = async (name: string) => {
+    const session = auth.currentUser;
+    const uid = user?.uid;
+    if (!uid || !session || session.uid !== uid) {
+      throw new Error('La sesión cambió. Vuelve a iniciar sesión.');
     }
+
+    const displayName = name.trim();
+    if (!displayName || displayName.length > 120) {
+      throw new Error('Usa entre 1 y 120 caracteres.');
+    }
+
+    // Update only the editable field. Never send the account email or legacy profile data.
+    await updateDoc(doc(db, 'users', uid), { displayName, updatedAt: serverTimestamp() });
+    if (auth.currentUser !== session) {
+      throw new Error('La sesión cambió. Vuelve a iniciar sesión.');
+    }
+
+    setUser((current) => current?.uid === uid ? { ...current, displayName } : current);
   };
 
-  const refreshUserState = async () => {
-    try {
-      if (!auth.currentUser) return;
-      
-      
-      
-      // Obtener datos actualizados de Firestore
-      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        const userDataWithAuth: User = {
-          uid: auth.currentUser.uid,
-          email: auth.currentUser.email,
-          displayName: userData.displayName || auth.currentUser.displayName || null,
-          role: 'user',
-          username: userData.username,
-          createdAt: userData.createdAt,
-          updatedAt: userData.updatedAt,
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          phone: userData.phone,
-          adultEligibility: userData.adultEligibility,
-        };
-        
-        
-        setUser(userDataWithAuth);
-        setProfileLoaded(true);
-      }
-    } catch (error) {
-      console.error('Refreshing user state failed:', getSafeAuthErrorCode(error));
-    }
-  };
-
-  // Usar el timeout forzado si es necesario
   const effectiveLoading = forceLoadingFalse ? false : loading;
-
   const value: AuthContextType = {
     user,
     loading: effectiveLoading,

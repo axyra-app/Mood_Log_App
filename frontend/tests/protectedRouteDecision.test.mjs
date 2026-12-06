@@ -7,22 +7,14 @@ const baseInput = {
   isAuthenticated: true,
   adultEligible: true,
   acceptanceState: 'current',
-  needsProfileCompletion: false,
-  allowIncompleteProfile: false,
 };
 
-test('protected route checks authentication, age, acceptance, then profile completion in order', () => {
+test('protected route checks authentication, age and acceptance without requiring a public profile', () => {
   assert.equal(getProtectedRouteDecision({ ...baseInput, loading: true }), 'loading');
   assert.equal(getProtectedRouteDecision({ ...baseInput, isAuthenticated: false }), 'login');
   assert.equal(getProtectedRouteDecision({ ...baseInput, adultEligible: false }), 'age-confirmation');
   assert.equal(getProtectedRouteDecision({ ...baseInput, acceptanceState: 'checking' }), 'checking-acceptance');
   assert.equal(getProtectedRouteDecision({ ...baseInput, acceptanceState: 'required' }), 'legal-acceptance');
   assert.equal(getProtectedRouteDecision({ ...baseInput, acceptanceState: 'error' }), 'acceptance-error');
-  assert.equal(getProtectedRouteDecision({ ...baseInput, needsProfileCompletion: true }), 'complete-profile');
-  assert.equal(getProtectedRouteDecision({
-    ...baseInput,
-    needsProfileCompletion: true,
-    allowIncompleteProfile: true,
-  }), 'allowed');
   assert.equal(getProtectedRouteDecision(baseInput), 'allowed');
 });

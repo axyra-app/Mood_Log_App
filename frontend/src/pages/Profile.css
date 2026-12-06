@@ -1,0 +1,49 @@
+.private-profile {
+  max-width: 43rem;
+  margin: 0 auto;
+  padding: clamp(1.75rem, 6vw, 3.75rem) clamp(1rem, 5vw, 2rem) 5rem;
+  color: var(--mood-text);
+  overflow-wrap: anywhere;
+}
+
+.private-profile-intro { margin-bottom: 2rem; }
+.private-profile-intro h1 {
+  margin: .65rem 0 .55rem;
+  color: var(--mood-text);
+  font: 400 clamp(2.1rem, 6vw, 3.25rem)/1.08 Georgia, serif;
+  letter-spacing: -.04em;
+}
+.private-profile p { color: var(--mood-text-muted); line-height: 1.55; }
+.private-profile .private-profile-kicker {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--book-accent);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.private-profile-section { border-top: 1px solid var(--mood-border); padding: 1.25rem 0; }
+.private-profile-section h2 { margin-bottom: .45rem; color: var(--mood-text); font-size: 1rem; font-weight: 700; }
+.private-profile .private-profile-value { color: var(--mood-text); font-size: 1.05rem; }
+.private-profile-row, .private-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.private-profile-row { justify-content: space-between; }
+.private-profile-actions { margin-top: .65rem; }
+.private-profile input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--editorial-control);
+  border-radius: .35rem;
+  background: var(--mood-surface);
+  padding: .6rem .75rem;
+  color: var(--mood-text);
+  font-size: 1rem;
+}
+.private-profile :is(button, a) { min-height: 44px; font-size: .9rem; font-weight: 650; }
+.private-profile button { border: 1px solid var(--editorial-control); border-radius: .35rem; padding: .5rem .85rem; }
+.private-profile button:disabled { opacity: .65; cursor: default; }
+.private-profile-primary { background: var(--mood-action); color: var(--mood-action-text); }
+.private-profile-secondary { color: var(--book-accent); background: var(--mood-surface); }
+.private-profile-link { display: inline-flex; align-items: center; color: var(--book-accent); text-decoration: underline; text-underline-offset: .2em; }
+.private-profile .private-profile-feedback { margin-top: .55rem; font-size: .92rem; }

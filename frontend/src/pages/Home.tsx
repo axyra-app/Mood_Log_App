@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, Moon, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import FieldArtwork from '../components/FieldArtwork';
-import FieldMark from '../components/FieldMark';
+import BrandMark from '../components/BrandMark';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import './Home.css';
@@ -23,7 +23,7 @@ export default function Home() {
     <div className="field-home safe-area-top safe-area-bottom">
       <a className="field-skip" href="#contenido">Saltar al contenido</a>
       <header className="field-wrap field-bar">
-        <Link to="/" className="field-brand" aria-label="Mood Log, inicio"><FieldMark /> Mood Log</Link>
+        <Link to="/" className="field-brand" aria-label="Mood Log, inicio"><BrandMark /> Mood Log</Link>
         <nav className="field-nav" aria-label="Navegación principal">
           <a className="field-nav-how" href="#como-funciona">Cómo funciona</a>
           <Link to={user ? '/journal' : '/login'}>{user ? 'Mi diario' : 'Iniciar sesión'} <ArrowUpRight size={15} aria-hidden="true" /></Link>
@@ -77,7 +77,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="field-wrap field-bar field-footer">
-        <Link className="field-brand" to="/" aria-label="Mood Log, volver al inicio"><FieldMark size={22} /> Mood Log</Link>
+        <Link className="field-brand" to="/" aria-label="Mood Log, volver al inicio"><BrandMark size={22} /> Mood Log</Link>
         <div><Link to="/terms">Términos</Link><Link to="/privacy">Privacidad</Link></div>
       </footer>
     </div>

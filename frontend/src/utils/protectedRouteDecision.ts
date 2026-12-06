@@ -7,7 +7,6 @@ export type ProtectedRouteDecision =
   | 'checking-acceptance'
   | 'legal-acceptance'
   | 'acceptance-error'
-  | 'complete-profile'
   | 'allowed';
 
 export interface ProtectedRouteDecisionInput {
@@ -15,8 +14,6 @@ export interface ProtectedRouteDecisionInput {
   isAuthenticated: boolean;
   adultEligible: boolean;
   acceptanceState: ProtectedRouteAcceptanceState;
-  needsProfileCompletion: boolean;
-  allowIncompleteProfile: boolean;
 }
 
 export const getProtectedRouteDecision = (
@@ -28,6 +25,5 @@ export const getProtectedRouteDecision = (
   if (input.acceptanceState === 'checking') return 'checking-acceptance';
   if (input.acceptanceState === 'required') return 'legal-acceptance';
   if (input.acceptanceState === 'error') return 'acceptance-error';
-  if (input.needsProfileCompletion && !input.allowIncompleteProfile) return 'complete-profile';
   return 'allowed';
 };

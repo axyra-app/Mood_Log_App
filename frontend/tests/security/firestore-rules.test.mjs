@@ -114,6 +114,22 @@ after(async () => {
   await environment.cleanup();
 });
 
+test("a private profile allows only its owner to read and save a valid display name", async () => {
+  const profilePath = `users/${ownerId}`;
+  const ownProfile = doc(authenticatedDb(ownerId), profilePath);
+  const otherProfile = doc(authenticatedDb(otherUserId), profilePath);
+  await assertSucceeds(updateDoc(ownProfile, { displayName: "Mi apodo", updatedAt: serverTimestamp() }));
+  const saved = (await assertSucceeds(getDoc(ownProfile))).data();
+  assert.equal(saved.displayName, "Mi apodo");
+  assert.equal(saved.adultEligibility.isAdult, true);
+  assert.equal(saved.legalAcceptance.termsVersion, currentLegalAcceptance().termsVersion);
+  await assertFails(updateDoc(ownProfile, { displayName: "x".repeat(121) }));
+  await assertFails(updateDoc(ownProfile, { role: "admin" }));
+  await assertFails(getDoc(otherProfile));
+  await assertFails(updateDoc(otherProfile, { displayName: "Otro nombre" }));
+  await assertFails(getDoc(doc(anonymousDb(), profilePath)));
+});
+
 test("mood and journal documents are isolated to their owner", async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
