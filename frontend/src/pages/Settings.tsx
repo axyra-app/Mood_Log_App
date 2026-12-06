@@ -1,5 +1,5 @@
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { Clock, Download, Globe, Info, Moon, Save, Shield, Sun, User } from 'lucide-react';
+import { Clock, Globe, Info, Moon, Save, Shield, Sun, User } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { auth, db } from '../services/firebase';
 import { setAnalyticsConsent } from '../services/analytics';
 import { ANALYTICS_CONSENT_VERSION } from '../utils/legalVersions';
-import { exportUserData } from '../services/userDataExportService';
+import DataExportSettings from '../components/DataExportSettings';
 import { deleteCurrentAccount } from '../services/accountDeletionService';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
@@ -34,7 +34,6 @@ const Settings: React.FC = () => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [settingsLoadError, setSettingsLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [exportingData, setExportingData] = useState(false);
   const [deletionDialogOpen, setDeletionDialogOpen] = useState(false);
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
   const [deletionPassword, setDeletionPassword] = useState('');
@@ -180,33 +179,6 @@ const Settings: React.FC = () => {
       navigate('/');
     } catch (error) {
       logSanitizedClientError('Settings sign-out failed', error);
-    }
-  };
-
-  const handleExportData = async () => {
-    if (!user) {
-      toast.error('Debes iniciar sesión para exportar tus datos.');
-      return;
-    }
-
-    setExportingData(true);
-    try {
-      const dataExport = await exportUserData(user.uid, user.email ?? null, user.displayName ?? null);
-      const file = new Blob([JSON.stringify(dataExport, null, 2)], { type: 'application/json' });
-      const downloadUrl = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `mood-log-datos-${dataExport.exportedAt.slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      toast.success('Tus datos se descargaron correctamente.');
-    } catch (error) {
-      logSanitizedClientError('User data export action failed', error);
-      toast.error('No se pudieron exportar tus datos. Revisa tu conexión e inténtalo de nuevo.');
-    } finally {
-      setExportingData(false);
     }
   };
 
@@ -412,34 +384,8 @@ const Settings: React.FC = () => {
             </div>
           </section>
 
-          <section className='card'>
-            <div className='flex items-center space-x-3 mb-4'>
-              <div className='w-10 h-10 bg-[var(--editorial-panel)] rounded-lg flex items-center justify-center'>
-                <Download className='w-5 h-5 text-[var(--book-accent)]' />
-              </div>
-              <div>
-                <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                  Exportar mis datos
-                </h3>
-                <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                  Descarga una copia JSON de tu perfil, preferencias, registros de ánimo, diario y demás datos guardados.
-                </p>
-              </div>
-            </div>
-            <p className={`mb-4 text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-              La descarga contiene información privada. Guárdala en un lugar seguro. No incluye archivos adjuntos ni datos
-              guardados solo en el reloj. El archivo indica qué información incluye.
-            </p>
-            <button
-              type='button'
-              onClick={handleExportData}
-              disabled={exportingData || !user}
-              className='btn-primary inline-flex min-h-11 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              <Download className='h-4 w-4' />
-              <span>{exportingData ? 'Preparando exportación…' : 'Descargar mis datos'}</span>
-            </button>
-          </section>
+          {user && <DataExportSettings key={user.uid} userId={user.uid}
+            hasPassword={hasPasswordProvider} hasGoogle={isGoogleUser} />}
 
           <section className={`${isDarkMode ? 'border-red-900 bg-gray-800' : 'border-red-200 bg-white'} rounded-xl border p-6 shadow-sm`}>
             <div className='flex items-start gap-3'>
