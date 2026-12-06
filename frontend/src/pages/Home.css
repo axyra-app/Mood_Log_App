@@ -12,7 +12,6 @@
 }
 .field-bar { min-height: 4.65rem; justify-content: space-between; gap: .65rem; border-bottom: 1px solid var(--mood-border); }
 .field-brand { font: 650 1.15rem/1.1 var(--book-serif); gap: .55rem; color: var(--mood-text); min-height: 44px; }
-.field-brand svg { color: var(--book-accent); flex: none; }
 .field-nav { gap: clamp(.5rem, 2.6vw, 1.9rem); }
 .field-nav a, .field-footer a { min-height: 44px; display: inline-flex; align-items: center; gap: .25rem; }
 .field-nav a, .field-footer > div { font-size: .875rem; font-weight: 550; }

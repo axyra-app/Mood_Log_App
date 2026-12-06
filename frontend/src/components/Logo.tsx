@@ -1,4 +1,4 @@
-import FieldMark from './FieldMark';
+import BrandMark from './BrandMark';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -12,7 +12,7 @@ const copySizes = { sm: 'text-sm', md: 'text-base', lg: 'text-xl', xl: 'text-2xl
 export default function Logo({ size = 'md', showText = true, className = '' }: LogoProps) {
   return (
     <div className={`flex shrink-0 items-center gap-2.5 text-[var(--book-accent)] ${className}`}>
-      <FieldMark size={sizes[size]} />
+      <BrandMark size={sizes[size]} />
       {showText && <span className={`logo-copy font-semibold leading-tight ${copySizes[size]}`}>Mood Log</span>}
     </div>
   );

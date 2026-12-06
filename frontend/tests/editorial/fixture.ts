@@ -70,7 +70,7 @@ export async function useEditorialFixture(context: BrowserContext, origin: strin
     }
     const stub = fixtures[url.pathname];
     if (stub) return route.fulfill({ contentType: 'text/javascript', body: stub });
-    if (['/src/pages/Settings.tsx', '/src/pages/Profile.tsx'].includes(url.pathname)) {
+    if (url.pathname === '/src/pages/Settings.tsx') {
       // Feed the settings screen from a local snapshot. Leave its React UI
       // and style imports unchanged, and never mount reminder controls.
       const response = await route.fetch();

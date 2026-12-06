@@ -156,7 +156,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await fit();
 
       await page.goto('/profile');
-      await report('perfil', page.locator('.diary-profile-fields'));
+      await report('perfil', page.locator('.private-profile'));
+      await page.getByRole('button', { name: 'Editar nombre' }).click();
+      await page.getByRole('textbox', { name: 'Nombre o apodo' }).fill('Otro nombre');
+      await report('edición de perfil', page.locator('.private-profile'));
       await fit();
 
       await page.goto('/settings');

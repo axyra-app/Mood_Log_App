@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import FieldArtwork from './FieldArtwork';
-import FieldMark from './FieldMark';
+import BrandMark from './BrandMark';
 import './AccessPage.css';
 
 type Props = {
@@ -21,7 +21,7 @@ export default function AccessPage({ chapter, title, intro, wide, children }: Pr
     <div className='access-page safe-area-top safe-area-bottom'>
       <header className='access-bar'>
         <Link className='access-brand' to='/' aria-label='Mood Log, inicio'>
-          <FieldMark />
+          <BrandMark />
           <span>Mood Log</span>
         </Link>
         <button className='access-theme' type='button' onClick={toggleDarkMode}

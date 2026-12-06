@@ -17,7 +17,6 @@ import { AI_FEATURES_ENABLED } from './services/aiApi';
 const AdvancedReports = lazy(() => import('./components/AdvancedReports'));
 const AgeConfirmation = lazy(() => import('./pages/AgeConfirmation'));
 const AiPaused = lazy(() => import('./pages/AiPaused'));
-const CompleteProfile = lazy(() => import('./pages/CompleteProfile'));
 const DashboardSimple = lazy(() => import('./pages/DashboardSimple'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AccountAction = lazy(() => import('./pages/AccountAction'));
@@ -63,11 +62,7 @@ function App() {
                 <Route path='/age-confirmation' element={<AgeConfirmation />} />
                 <Route path='/legal-acceptance' element={<LegalAcceptance />} />
                 <Route path='/sensitive-data-consent' element={<SensitiveDataConsent />} />
-                <Route path='/complete-profile' element={
-                  <ProtectedRoute allowIncompleteProfile>
-                    <CompleteProfile />
-                  </ProtectedRoute>
-                } />
+                <Route path='/complete-profile' element={<Navigate to='/profile' replace />} />
                 <Route path='/forgot-password' element={<ForgotPassword />} />
                 <Route path='/account-action' element={<AccountAction />} />
                 <Route path='/terms' element={<TermsSimple />} />

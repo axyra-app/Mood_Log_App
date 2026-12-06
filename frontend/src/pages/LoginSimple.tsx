@@ -27,22 +27,7 @@ const LoginSimple: React.FC = () => {
         return; // No redirigir si ya estamos en otra página
       }
 
-      // Verificar si el usuario necesita completar su perfil
-      const isGoogleUser = user.email && user.username === user.email.split('@')[0];
-
-      // Lógica mejorada: Solo necesita completar perfil si:
-      // 1. Es usuario de Google (username = email sin dominio)
-      // 2. Y tiene role 'user' (rol por defecto)
-      // 3. Y NO tiene displayName personalizado (solo el del email)
-      const needsProfileCompletion =
-        isGoogleUser && user.role === 'user' && user.displayName === user.email?.split('@')[0];
-
-      if (needsProfileCompletion) {
-        // Redirigir a completar perfil
-        navigate('/complete-profile');
-      } else {
-        navigate('/dashboard');
-      }
+      navigate('/dashboard', { replace: true });
     } else {
       setShowAlreadyLoggedIn(false);
     }

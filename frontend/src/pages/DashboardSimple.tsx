@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DailyPhrase from '../components/DailyPhrase';
 import LateralSidebar from '../components/LateralSidebar';
-import FieldMark from '../components/FieldMark';
+import BrandMark from '../components/BrandMark';
 import MoodHistoryPanel from '../components/MoodHistoryPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -62,7 +62,7 @@ const DashboardSimple: React.FC = () => {
         <div className='max-w-7xl mx-auto mobile-padding'>
           <div className='flex justify-between items-center py-3 sm:py-4'>
             <div className='flex items-center space-x-2 sm:space-x-3'>
-              <FieldMark size={26} />
+              <BrandMark size={26} />
               <h1 className={`text-lg sm:text-xl lg:text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                 Mood Log
               </h1>
