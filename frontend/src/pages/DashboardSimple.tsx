@@ -1,9 +1,9 @@
-import { ArrowRight, Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { ArrowRight, Settings, X, Menu } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DailyPhrase from '../components/DailyPhrase';
 import LateralSidebar from '../components/LateralSidebar';
-import BrandMark from '../components/BrandMark';
+import Masthead from '../components/Masthead';
 import MoodHistoryPanel from '../components/MoodHistoryPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -14,7 +14,7 @@ import { toDate } from '../utils/moodMetrics';
 const DashboardSimple: React.FC = () => {
   // Dashboard con logo personalizado
   const { user } = useAuth();
-  const { isDarkMode, toggleDarkMode } = useTheme();
+  const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const { moodLogs, loading: moodLoading, error: moodError, getMoodStreak, getAverageMood } = useMood();
   const {
@@ -55,69 +55,17 @@ const DashboardSimple: React.FC = () => {
 
   return (
     <div className='min-h-screen mood-canvas'>
-      {/* Header */}
-      <header
-        className='mood-header border-b sticky top-0 z-40 safe-area-top'
-      >
-        <div className='max-w-7xl mx-auto mobile-padding'>
-          <div className='flex justify-between items-center py-3 sm:py-4'>
-            <div className='flex items-center space-x-2 sm:space-x-3'>
-              <BrandMark size={26} />
-              <h1 className={`text-lg sm:text-xl lg:text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                Mood Log
-              </h1>
-            </div>
-
-            <div className='flex shrink-0 items-center gap-2 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center [&>button]:rounded-xl [&>button]:bg-[var(--mood-surface-muted)] [&>button]:text-[var(--mood-text)] [&>button>svg]:size-5'>
-
-              {/* Botón del menú */}
-              <button
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`touch-target p-2 rounded-lg transition-colors ${
-                  isDarkMode
-                    ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                    : 'bg-gray-200 hover:bg-gray-300 text-gray-600'
-                } ${isMenuOpen ? 'ring-2 ring-purple-500' : ''}`}
-                title='Más herramientas'
-                aria-expanded={isMenuOpen}
-              >
-                {isMenuOpen ? <X className='w-4 h-4 sm:w-5 sm:h-5' /> : <Menu className='w-4 h-4 sm:w-5 sm:h-5' />}
-              </button>
-
-              <button
-                onClick={toggleDarkMode}
-                aria-label={isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'}
-                className={`touch-target p-2 rounded-lg transition-colors ${
-                  isDarkMode
-                    ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                    : 'bg-gray-200 hover:bg-gray-300 text-gray-600'
-                }`}
-              >
-                {isDarkMode ? <Sun className='w-4 h-4 sm:w-5 sm:h-5' /> : <Moon className='w-4 h-4 sm:w-5 sm:h-5' />}
-              </button>
-
-              <button
-                onClick={() => navigate('/settings')}
-                className={`touch-target p-2 rounded-lg transition-colors ${
-                  isDarkMode
-                    ? 'text-gray-300 hover:text-white hover:bg-gray-700'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-                title='Configuración'
-              >
-                <Settings className='w-4 h-4 sm:w-5 sm:h-5' />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Nuevo Lateral Sidebar */}
+      <Masthead inside>
+        <Link className="field-nav-link" to="/settings" aria-label="Configuración">
+          <Settings size={17} aria-hidden="true" />
+        </Link>
+        <button type="button" className="field-nav-link" onClick={() => setIsMenuOpen(!isMenuOpen)}
+          aria-label="Más herramientas" aria-expanded={isMenuOpen}>
+          Menú {isMenuOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
+        </button>
+      </Masthead>
       <LateralSidebar isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isDarkMode={isDarkMode} />
 
-      {/* Menú desktop (solo visible en pantallas grandes) - REMOVIDO */}
-
-      {/* Main Content */}
       <main className='diary-page diary-home'>
         {moodError && (
           <div className='mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'>

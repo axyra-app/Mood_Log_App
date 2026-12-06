@@ -1,9 +1,9 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, Moon, Sun } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import FieldArtwork from '../components/FieldArtwork';
+import Masthead from '../components/Masthead';
 import BrandMark from '../components/BrandMark';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
 import './Home.css';
 
 const steps = [
@@ -14,24 +14,16 @@ const steps = [
 
 export default function Home() {
   const { user } = useAuth();
-  const { isDarkMode, toggleDarkMode } = useTheme();
   const start = user ? '/journal' : '/register';
   const action = user ? 'Abrir mi diario' : 'Empezar mi diario';
-  const ThemeIcon = isDarkMode ? Sun : Moon;
 
   return (
     <div className="field-home safe-area-top safe-area-bottom">
       <a className="field-skip" href="#contenido">Saltar al contenido</a>
-      <header className="field-wrap field-bar">
-        <Link to="/" className="field-brand" aria-label="Mood Log, inicio"><BrandMark /> Mood Log</Link>
-        <nav className="field-nav" aria-label="Navegación principal">
-          <a className="field-nav-how" href="#como-funciona">Cómo funciona</a>
-          <Link to={user ? '/journal' : '/login'}>{user ? 'Mi diario' : 'Iniciar sesión'} <ArrowUpRight size={15} aria-hidden="true" /></Link>
-          <button type="button" className="field-theme" onClick={toggleDarkMode} aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
-            <ThemeIcon size={18} strokeWidth={1.65} aria-hidden="true" />
-          </button>
-        </nav>
-      </header>
+      <Masthead>
+        <a className="field-nav-link field-nav-how" href="#como-funciona">Cómo funciona</a>
+        <Link className="field-nav-link" to={user ? '/journal' : '/login'}>{user ? 'Mi diario' : 'Iniciar sesión'} <ArrowUpRight size={15} aria-hidden="true" /></Link>
+      </Masthead>
       <main id="contenido" tabIndex={-1}>
         <section className="field-wrap field-hero" aria-labelledby="field-title">
           <div className="field-intro">
