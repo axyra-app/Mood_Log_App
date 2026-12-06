@@ -361,7 +361,7 @@ const Settings: React.FC = () => {
               </div>
             </div>
 
-            <div className='flex items-center justify-between'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
               <div>
                 <p className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Nombre o apodo</p>
                 <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
@@ -370,7 +370,7 @@ const Settings: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('/profile')}
-                className='px-4 py-2 bg-[var(--mood-action)] text-white rounded-lg hover:bg-[var(--mood-action)] transition-colors flex items-center space-x-2'
+                className='btn-primary inline-flex min-h-11 items-center gap-2'
               >
                 <User className='w-4 h-4' />
                 <span>Editar perfil</span>

@@ -42,17 +42,17 @@ for (const [width, theme] of [[375, 'dark'], [1440, 'light']] as const) {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.getByRole('button', { name: 'Editar nombre' }).click();
-    await page.getByLabel('Nombre o apodo').fill('   ');
+    await page.getByRole('textbox', { name: 'Nombre o apodo' }).fill('   ');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('alert')).toContainText('Escribe un nombre');
-    await page.getByLabel('Nombre o apodo').fill('fallo');
+    await page.getByRole('textbox', { name: 'Nombre o apodo' }).fill('fallo');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('alert')).toContainText('Conservamos tu cambio');
-    await expect(page.getByLabel('Nombre o apodo')).toHaveValue('fallo');
+    await expect(page.getByRole('textbox', { name: 'Nombre o apodo' })).toHaveValue('fallo');
     await page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByText('inicial', { exact: true }).last()).toBeVisible();
     await page.getByRole('button', { name: 'Editar nombre' }).click();
-    await page.getByLabel('Nombre o apodo').fill('  Juana  ');
+    await page.getByRole('textbox', { name: 'Nombre o apodo' }).fill('  Juana  ');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('status')).toContainText('Nombre guardado');
     await page.reload();
