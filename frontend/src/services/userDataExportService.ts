@@ -1,3 +1,10 @@
+import {
+  browserPopupRedirectResolver,
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+} from 'firebase/auth';
 import { auth } from './firebase';
 import { apiUrl } from './apiUrl';
 import {
@@ -50,21 +57,68 @@ const parseExportStreamRecord = (line: string): ExportStreamRecord => {
   return record as ExportStreamRecord;
 };
 
+export type ExportVerification = { method: 'password'; password: string } | { method: 'google' };
+
+function getVerificationMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  switch (code) {
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+      return 'No pudimos verificar la contraseña. Revísala e inténtalo de nuevo.';
+    case 'auth/user-mismatch':
+      return 'Selecciona la misma cuenta de Google con la que entraste a Mood Log.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Se canceló la verificación de Google. No se descargó nada.';
+    case 'auth/popup-blocked':
+      return 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.';
+    case 'auth/network-request-failed':
+      return 'No pudimos conectar para verificar tu identidad. Revisa tu conexión.';
+    case 'auth/too-many-requests':
+      return 'Hubo muchos intentos. Espera un momento antes de volver a intentarlo.';
+    default:
+      return 'No pudimos verificar tu identidad. Vuelve a intentarlo.';
+  }
+}
+
 export const exportUserData = async (
   userId: string,
-  _email: string | null,
-  _displayName: string | null,
+  verification: ExportVerification,
+  signal: AbortSignal,
 ): Promise<UserDataExport> => {
   const currentUser = auth.currentUser;
-  if (!currentUser || currentUser.uid !== userId) {
-    throw new Error('La sesión cambió. Inicia sesión nuevamente antes de exportar.');
+  const assertSameSession = () => {
+    signal.throwIfAborted();
+    if (!currentUser || currentUser.uid !== userId || auth.currentUser !== currentUser) {
+      throw new Error('La sesión cambió. Inicia sesión nuevamente antes de exportar.');
+    }
+  };
+  assertSameSession();
+  if (!currentUser) throw new Error('Tu sesión terminó.');
+  const providers = currentUser.providerData.map(({ providerId }) => providerId);
+
+  try {
+    if (verification.method === 'password' && currentUser.email && verification.password && providers.includes('password')) {
+      await reauthenticateWithCredential(currentUser,
+        EmailAuthProvider.credential(currentUser.email, verification.password));
+    } else if (verification.method === 'google' && providers.includes('google.com')) {
+      await reauthenticateWithPopup(currentUser, new GoogleAuthProvider(), browserPopupRedirectResolver);
+    } else {
+      throw new Error('No compatible');
+    }
+  } catch (error) {
+    throw new Error(getVerificationMessage(error));
   }
 
-  const token = await currentUser.getIdToken();
+  assertSameSession();
+  const token = await currentUser.getIdToken(true);
+  assertSameSession();
   const response = await fetch(apiUrl('/api/user-data-export'), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    signal,
   });
   if (!response.ok) {
     const errorBody: unknown = await response.json().catch(() => null);
@@ -165,6 +219,9 @@ export const exportUserData = async (
     }
     bufferedText += decoder.decode();
     if (bufferedText.trim()) processLine(bufferedText);
+  } catch (error) {
+    void reader.cancel().catch(() => {});
+    throw error;
   } finally {
     reader.releaseLock();
   }
@@ -172,5 +229,6 @@ export const exportUserData = async (
   if (!receivedMetadata || !receivedEnd) {
     throw new Error('La exportación se interrumpió antes de completarse. Vuelve a intentarlo.');
   }
+  assertSameSession();
   return result;
 };

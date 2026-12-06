@@ -72,7 +72,8 @@ class FakeFirestore {
   }
 }
 
-const makeServices = () => {
+const NOW_SECONDS = 1_800_000_000;
+const makeServices = ({ authTime = NOW_SECONDS, omitAuthTime = false } = {}) => {
   const firestore = new FakeFirestore();
   firestore.documents.set('users/owner', { uid: 'owner', role: 'user' });
   firestore.documents.set('userSettings/owner', { userId: 'owner', theme: 'dark' });
@@ -99,7 +100,7 @@ const makeServices = () => {
     verifyIdToken: async (token, checkRevoked) => {
       calls.verified.push([token, checkRevoked]);
       if (token !== 'owner-token') throw Object.assign(new Error('invalid'), { code: 'auth/invalid-id-token' });
-      return { uid: 'owner' };
+      return omitAuthTime ? { uid: 'owner', iat: NOW_SECONDS } : { uid: 'owner', auth_time: authTime, iat: NOW_SECONDS };
     },
     getUser: async (uid) => {
       calls.userLookups.push(uid);
@@ -109,7 +110,43 @@ const makeServices = () => {
   return { firestore, auth, calls };
 };
 
-const createHandler = (services) => createUserDataExportHandler({ getServices: async () => services });
+const createHandler = (services) => createUserDataExportHandler({
+  getServices: async () => services,
+  now: () => NOW_SECONDS * 1000,
+});
+
+test('an otherwise valid token needs a recent auth_time; refreshing iat does not allow export', async () => {
+  for (const options of [
+    { omitAuthTime: true },
+    { authTime: NOW_SECONDS - 301 },
+    { authTime: NOW_SECONDS + 61 },
+    { authTime: NOW_SECONDS - 0.5 },
+    { authTime: String(NOW_SECONDS) },
+    { authTime: null },
+  ]) {
+    const services = makeServices(options);
+    services.firestore.collection = () => assert.fail('must not read private data before reauthentication');
+    const response = await createHandler(services)(new Request('https://example.test/api/user-data-export', {
+      method: 'POST', headers: { Authorization: 'Bearer owner-token' },
+    }));
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal((await response.json()).code, 'RECENT_LOGIN_REQUIRED');
+    assert.deepEqual(services.calls.verified, [['owner-token', true]]);
+    assert.deepEqual(services.calls.userLookups, []);
+  }
+});
+
+test('a revoked session is denied even if claimed recent', async () => {
+  const services = makeServices();
+  services.auth.verifyIdToken = async () => { throw Object.assign(new Error('Revoked'), { code: 'auth/id-token-revoked' }); };
+  services.firestore.collection = () => assert.fail('must not read private records for a revoked session');
+  const response = await createHandler(services)(new Request('https://example.test/api/user-data-export', {
+    method: 'POST', headers: { Authorization: 'Bearer revoked-token' },
+  }));
+  assert.equal(response.status, 401);
+  assert.deepEqual(services.calls.userLookups, []);
+});
 
 test('streams only the verified account, including legacy and nested Firestore records', async () => {
   const services = makeServices();

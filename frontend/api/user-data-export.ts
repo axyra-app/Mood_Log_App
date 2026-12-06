@@ -12,6 +12,8 @@ import {
 } from '../src/utils/dataExport.ts';
 
 const PAGE_SIZE = 100;
+const MAX_EXPORT_AUTH_AGE_SECONDS = 5 * 60;
+const MAX_EXPORT_CLOCK_SKEW_SECONDS = 60;
 const INVALID_TOKEN_CODES = new Set([
   'auth/argument-error',
   'auth/id-token-expired',
@@ -23,6 +25,7 @@ const INVALID_TOKEN_CODES = new Set([
 
 interface VerifiedExportToken {
   uid: string;
+  auth_time?: unknown;
 }
 
 interface ExportServices {
@@ -35,6 +38,7 @@ interface ExportServices {
 
 interface ExportHandlerDependencies {
   getServices(): Promise<ExportServices>;
+  now?: () => number;
 }
 
 type ExportStreamRecord =
@@ -255,6 +259,18 @@ export const createUserDataExportHandler = (dependencies: ExportHandlerDependenc
 
       if (typeof decodedToken.uid !== 'string' || !decodedToken.uid) {
         return jsonResponse(401, { error: 'No se pudo verificar la cuenta autenticada.' });
+      }
+
+      const nowSeconds = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
+      const authTime = decodedToken.auth_time;
+      // A refreshed ID token may still represent an old authentication.
+      if (typeof authTime !== 'number' || !Number.isSafeInteger(authTime) || authTime <= 0
+        || authTime < nowSeconds - MAX_EXPORT_AUTH_AGE_SECONDS
+        || authTime > nowSeconds + MAX_EXPORT_CLOCK_SKEW_SECONDS) {
+        return jsonResponse(401, {
+          error: 'Por seguridad, vuelve a confirmar tu identidad antes de descargar tus datos.',
+          code: 'RECENT_LOGIN_REQUIRED',
+        });
       }
 
       const deletionRequest = await services.firestore.collection('accountDeletionRequests')

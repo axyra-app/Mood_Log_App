@@ -37,7 +37,7 @@ const fixtures: Record<string, string> = {
   `,
 };
 
-export async function useEditorialFixture(context: BrowserContext, origin: string, reminder?: object) {
+export async function useEditorialFixture(context: BrowserContext, origin: string, reminder?: object, exportMethod?: 'password' | 'google') {
   await context.addInitScript(() => {
     // Browser-only persistence exercises a saved analysis across navigation
     // and reload without opening Auth, Firestore, subscriptions or Groq.
@@ -75,10 +75,16 @@ export async function useEditorialFixture(context: BrowserContext, origin: strin
       // and style imports unchanged, and never mount reminder controls.
       const response = await route.fetch();
       const source = await response.text();
-      const body = source.replace(/import\s*\{([^}]*)\}\s*from\s*("[^"]*firebase_firestore[^"]*")/g,
+      let body = source.replace(/import\s*\{([^}]*)\}\s*from\s*("[^"]*firebase_firestore[^"]*")/g,
         (_, names: string, module: string) =>
           'import { ' + names.split(',').map(name => name.trim()).filter(name => name !== 'getDoc').join(', ') + ' } from ' + module);
       if (body === source) throw Error('Could not install the settings data fixture');
+      if (exportMethod) {
+        const updated = body.replace('const currentUser = auth.currentUser;',
+          `const currentUser = { uid: 'fixture-user', providerData: [{ providerId: '${exportMethod === 'google' ? 'google.com' : 'password'}' }] };`);
+        if (body === updated) throw Error('Could not install the settings provider fixture');
+        body = updated;
+      }
       return route.fulfill({ response, body: body + '\nconst getDoc = async () => ({ exists: () => true, data: () => ({ settings: {} }) });' });
     }
     return route.continue();
