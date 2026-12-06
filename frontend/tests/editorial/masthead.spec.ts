@@ -20,6 +20,19 @@ for (const width of [320, 390, 1440]) {
     expect(await style()).toEqual(expectedStyle);
     expect(await brand.boundingBox()).toEqual(expectedBrandBox);
     expect(await theme.boundingBox()).toEqual(expectedThemeBox);
+    await page.getByRole('button', { name: 'Registrar mi ánimo' }).click();
+    await expect(page).toHaveURL(/\/mood-flow$/);
+    await expect(page.getByRole('heading', { name: '¿Cómo te sientes hoy?' })).toBeVisible();
+    expect(await style()).toEqual(expectedStyle);
+    expect(await theme.boundingBox()).toEqual(expectedThemeBox);
+    await theme.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    const back = page.getByRole('link', { name: 'Volver al inicio' });
+    await back.click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
     const tools = page.getByRole('button', { name: 'Más herramientas' });
     await tools.click();
     await expect(tools).toHaveAttribute('aria-expanded', 'true');
@@ -43,3 +56,23 @@ for (const width of [320, 390, 1440]) {
     await expect(page.locator('html')).not.toHaveClass(/dark/);
   });
 }
+
+test('Ánimo conserva la barra y el regreso si falta autorización', async ({ baseURL, context, page }) => {
+  await useEditorialFixture(context, baseURL!);
+  await context.route('**/src/services/sensitiveDataConsentService.ts*', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      export const hasCurrentSensitiveSelfReportConsent = async () => false;
+      export const grantSensitiveSelfReportConsent = async () => {};
+      export const revokeSensitiveSelfReportConsent = async () => {};
+    `,
+  }));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/mood-flow');
+  await expect(page.getByRole('heading', { name: 'Antes de registrar tu ánimo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Revisar autorización' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver al inicio' }).click();
+  await expect(page.getByRole('button', { name: 'Registrar mi ánimo' })).toBeVisible();
+});
