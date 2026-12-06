@@ -1,7 +1,8 @@
+import { ArrowLeft } from 'lucide-react';
 import AcceptedChoice from '../components/AcceptedChoice';
 import { useAiPermission } from '../hooks/useAiPermission';
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import LogoutModal from '../components/LogoutModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,12 +13,12 @@ import type { MoodAnalysisResult } from '../types/ai';
 import { prepareMoodAnalysis } from '../utils/moodAnalysisPayload';
 import { AI_CONSENT_VERSION } from '../utils/legalVersions';
 import { hasCurrentSensitiveSelfReportConsent } from '../services/sensitiveDataConsentService';
-import Logo from '../components/Logo';
+import Masthead from '../components/Masthead';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 const MoodFlowSimple: React.FC = () => {
   const { logout, user } = useAuth();
-  const { isDarkMode, toggleDarkMode } = useTheme();
+  const { isDarkMode } = useTheme();
   const { createMoodLog } = useMood();
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentMood, setCurrentMood] = useState<number | null>(null);
@@ -201,6 +202,14 @@ const MoodFlowSimple: React.FC = () => {
     setEmotions((prev) => (prev.includes(emotion) ? prev.filter((e) => e !== emotion) : [...prev, emotion]));
   };
 
+  const masthead = (
+    <Masthead inside>
+      <Link to="/dashboard" className="field-nav-link" aria-label="Volver al inicio">
+        <ArrowLeft size={16} aria-hidden="true" /> Inicio
+      </Link>
+    </Masthead>
+  );
+
   if (!isLoaded) {
     return (
       <div className={`min-h-screen flex items-center justify-center mood-canvas`}>
@@ -218,64 +227,26 @@ const MoodFlowSimple: React.FC = () => {
 
   if (sensitiveConsentStatus !== 'allowed') {
     return (
-      <main className='min-h-screen mood-canvas px-5 py-12'>
-        <section className='mx-auto max-w-xl rounded-2xl bg-white p-7 shadow-sm dark:bg-gray-900'>
-          <Logo size='sm' />
-          <h1 className='mt-6 text-2xl font-bold text-gray-900 dark:text-white'>Antes de registrar tu ánimo</h1>
-          <p className='mt-3 text-sm leading-6 text-gray-700 dark:text-gray-300'>Guardar registros requiere una autorización opcional separada. Puedes leer los detalles, decidir y retirarla más adelante desde Ajustes.</p>
-          {sensitiveConsentStatus === 'error' && <p role='alert' className='mt-3 text-sm text-red-700'>No pudimos comprobar el estado. Comprueba tu conexión e inténtalo otra vez.</p>}
-          <div className='mt-6 flex flex-wrap gap-3'>
-            <button type='button' onClick={() => navigate('/sensitive-data-consent', { state: { returnTo: '/mood-flow' } })} className='rounded-lg bg-[var(--mood-action)] px-4 py-2.5 text-sm font-semibold text-white'>Revisar autorización</button>
-            {sensitiveConsentStatus === 'error' && <button type='button' onClick={() => void refreshSensitiveConsent()} className='rounded-lg border px-4 py-2.5 text-sm'>Reintentar</button>}
-            <button type='button' onClick={() => navigate('/dashboard')} className='rounded-lg border px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200'>Volver</button>
-          </div>
-        </section>
-      </main>
+      <div className='min-h-screen mood-canvas'>
+        {masthead}
+        <main className='px-5 py-12'>
+          <section className='mx-auto max-w-xl rounded-2xl bg-white p-7 shadow-sm dark:bg-gray-900'>
+            <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>Antes de registrar tu ánimo</h1>
+            <p className='mt-3 text-sm leading-6 text-gray-700 dark:text-gray-300'>Guardar registros requiere una autorización opcional separada. Puedes leer los detalles, decidir y retirarla más adelante desde Ajustes.</p>
+            {sensitiveConsentStatus === 'error' && <p role='alert' className='mt-3 text-sm text-red-700'>No pudimos comprobar el estado. Comprueba tu conexión e inténtalo otra vez.</p>}
+            <div className='mt-6 flex flex-wrap gap-3'>
+              <button type='button' onClick={() => navigate('/sensitive-data-consent', { state: { returnTo: '/mood-flow' } })} className='rounded-lg bg-[var(--mood-action)] px-4 py-2.5 text-sm font-semibold text-white'>Revisar autorización</button>
+              {sensitiveConsentStatus === 'error' && <button type='button' onClick={() => void refreshSensitiveConsent()} className='rounded-lg border px-4 py-2.5 text-sm'>Reintentar</button>}
+            </div>
+          </section>
+        </main>
+      </div>
     );
   }
 
   return (
-    <div className={`min-h-screen mood-canvas`}>
-
-      {/* Header */}
-      <header
-        className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border-b ${
-          isDarkMode ? 'border-gray-700' : 'border-gray-200'
-        }`}
-      >
-        <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div className='flex justify-between items-center h-16'>
-            <div className='flex items-center'>
-              <Logo size="sm" />
-            </div>
-
-            <div className='flex items-center space-x-2 sm:space-x-4'>
-              {/* Modo oscuro */}
-              <button
-                onClick={toggleDarkMode}
-                aria-label={isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'}
-                className={`touch-target rounded-lg p-2 ${
-                  isDarkMode ? 'text-[var(--book-accent)] hover:bg-gray-700' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                {isDarkMode ? '☀️' : '🌙'}
-              </button>
-
-              {/* Volver al Dashboard */}
-              <button
-                onClick={() => navigate('/dashboard')}
-                className={`px-2 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm sm:text-base ${
-                  isDarkMode 
-                    ? 'bg-[var(--mood-action)] hover:bg-[var(--mood-action)] text-white'
-                    : 'bg-[var(--mood-action)] hover:bg-[var(--mood-action)] text-white'
-                }`}
-              >
-                <span>← Volver al tablero</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen mood-canvas">
+      {masthead}
 
       {/* Progress Indicator */}
       <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4'>
