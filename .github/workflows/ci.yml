@@ -38,6 +38,11 @@ jobs:
           cd frontend
           npm run test:rules
 
+      - name: Test account deletion with local Firebase
+        run: |
+          cd frontend
+          npm run test:account-deletion
+
       - name: Test Firebase Admin configuration parsing
         run: |
           cd frontend

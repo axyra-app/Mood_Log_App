@@ -20,7 +20,7 @@ test('authenticated account deletion removes its Firestore, Storage and Auth dat
     process.env.FIREBASE_STORAGE_EMULATOR_HOST,
   ];
   assert.ok(hosts.every((host) => /^(?:127\.0\.0\.1|localhost):\d+$/.test(host ?? '')),
-    'Run only with local Auth, Firestore and Storage emulators (npm run test:rules).');
+    'Run only with local Auth, Firestore and Storage emulators (npm run test:account-deletion).');
   assert.equal(process.env.STORAGE_EMULATOR_HOST, `http://${hosts[2]}`);
 
   const app = initializeApp({ projectId, storageBucket: `${projectId}.appspot.com` }, randomUUID());
