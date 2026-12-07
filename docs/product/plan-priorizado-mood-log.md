@@ -10,8 +10,8 @@
 
 - **Publicado:** rediseño en verde pino con el logo original, perfil de nombre/apodo editable y correo de acceso separado. Los campos de biografía, teléfono y ubicación salieron del formulario; eso no borró los datos anteriores.
 - **Probado:** las reglas de Firestore comprobadas en CI aíslan el perfil y el diario entre cuentas. Los avisos llegaron en Android y iPhone; una prueba en iPhone confirmó el horario de las 2:37 p. m. Eso no sustituye las próximas pruebas de cambios de hora, permisos o reinstalación.
-- **En curso:** pedir verificación de identidad al descargar una copia completa. No se considera cerrado hasta comprobar el flujo de descarga y el rechazo por parte del servidor.
-- **Por validar:** revisión de privacidad en Colombia, recuperación de acceso de punta a punta, eliminación de cuenta completa y manejo de fallas en dispositivos reales. No se afirma cifrado de extremo a extremo ni certificación de seguridad.
+- **Publicado y probado en laboratorio:** verificación reciente al exportar; descarga exclusiva de la cuenta activa y rechazo de sesiones antiguas. Se probó contraseña con Firebase local y Google simulado. Falta repetir con Google real y en la app instalada.
+- **Por validar:** revisión de privacidad en Colombia, recuperación de acceso con correo real, [retención y restauración](../privacy/retencion-y-restauracion-beta.md) y recorridos en dispositivos reales. El borrado de cuenta se probó con datos ficticios y sigue deshabilitado en producción. No se afirma cifrado de extremo a extremo ni certificación de seguridad.
 
 ## P0 · Antes de ampliar la distribución
 
