@@ -118,9 +118,13 @@ export const deleteUserOwnedData = async (
       await deleteOwnedDocuments(firestore, bulkWriter, collectionName, uid);
     }
 
-    await bulkWriter.delete(firestore.collection('aiUsage').doc(uid));
-    await bulkWriter.delete(firestore.collection('dailyPushReminders').doc(uid));
-    await closeBulkWriter();
+    // A partial BulkWriter batch is dispatched by close(). Waiting for an
+    // individual write before calling it can leave account deletion stuck.
+    const finalDeletes = [
+      bulkWriter.delete(firestore.collection('aiUsage').doc(uid)),
+      bulkWriter.delete(firestore.collection('dailyPushReminders').doc(uid)),
+    ];
+    await Promise.all([...finalDeletes, closeBulkWriter()]);
   } catch (error) {
     try {
       await closeBulkWriter();
