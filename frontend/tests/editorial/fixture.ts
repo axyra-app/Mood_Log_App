@@ -23,6 +23,15 @@ const fixtures: Record<string, string> = {
     const state = {entries, templates: [], loading: false, retryEntries: () => {}};
     export const useJournal = () => state;
   `,
+  '/src/hooks/useJournalHistory.ts': `
+    export const useJournalHistory = () => ({
+      entries: JSON.parse(localStorage.getItem('editorial-journal-fixture') || '[]').map(entry =>
+        ({...entry, date: new Date(entry.date), createdAt: new Date(entry.date), updatedAt: new Date(entry.date)})),
+      loading: false, error: null, canLoadMore: false, paging: false, stable: true,
+      pageError: null, loadMore: async () => {}, forgetArchived: () => {}, retry: () => {},
+      refreshArchived: async () => {},
+    });
+  `,
   '/src/hooks/useMood.ts': `
     const now = new Date();
     const moodLogs = [7, 1, 10, 5, 3, 8, 2, 4, 6, 9].map((mood, index) => ({

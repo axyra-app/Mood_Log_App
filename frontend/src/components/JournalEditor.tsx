@@ -15,11 +15,12 @@ interface JournalEditorProps {
   template?: JournalTemplate;
   prompt?: JournalPrompt;
   onClose: () => void;
+  onSaved?: (entryId: string) => void;
 }
 
-const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, onClose }) => {
+const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, onClose, onSaved }) => {
   const { user } = useAuth();
-  const { createEntry, updateEntry, analyzeEntry } = useJournal(user?.uid || '');
+  const { createEntry, updateEntry, analyzeEntry } = useJournal(user?.uid || '', false);
   
   const [title, setTitle] = useState(entry?.title || template?.title || prompt?.title || '');
   const [content, setContent] = useState(entry?.content || template?.content || prompt?.content || '');
@@ -115,6 +116,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
         toast.success('Entrada creada exitosamente');
       }
       
+      if (entry) onSaved?.(entry.id);
       onClose();
     } catch (error) {
       logSanitizedClientError('Journal save action failed', error);

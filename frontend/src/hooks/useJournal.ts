@@ -14,7 +14,7 @@ import { db } from '../services/firebase';
 import { toDate } from '../utils/moodMetrics';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
-export const useJournal = (userId: string) => {
+export const useJournal = (userId: string, subscribe = true) => {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [templates, setTemplates] = useState<JournalTemplate[]>([]);
   const [prompts, setPrompts] = useState<JournalPrompt[]>([]);
@@ -273,13 +273,12 @@ export const useJournal = (userId: string) => {
       return;
     }
 
-    setLoading(true);
-    const unsubscribeEntries = loadEntries();
     loadTemplates();
     loadPrompts();
-
-    return unsubscribeEntries;
-  }, [userId, entriesRetry, loadEntries, loadTemplates, loadPrompts]);
+    if (!subscribe) return;
+    setLoading(true);
+    return loadEntries();
+  }, [userId, entriesRetry, loadEntries, loadTemplates, loadPrompts, subscribe]);
 
   return {
     // State

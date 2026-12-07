@@ -7,6 +7,7 @@ import JournalEditor from '../components/JournalEditor';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useJournal } from '../hooks/useJournal';
+import { useJournalHistory } from '../hooks/useJournalHistory';
 import { hasCurrentSensitiveSelfReportConsent } from '../services/sensitiveDataConsentService';
 import { JournalEntry, JournalTemplate } from '../types';
 import { availableJournalTags, filterJournalEntries } from '../utils/journalFilters';
@@ -17,8 +18,7 @@ const Journal: React.FC = () => {
   const { isDarkMode } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const { entries, templates, loading, error, deleteEntry, retryEntries } =
-    useJournal(user?.uid || '');
+  const { templates, deleteEntry } = useJournal(user?.uid || '', false);
 
   const [showEditor, setShowEditor] = useState(false);
   const [editingEntry, setEditingEntry] = useState<JournalEntry | undefined>(undefined);
@@ -27,6 +27,8 @@ const Journal: React.FC = () => {
   const searchInput = useRef<HTMLInputElement>(null);
   const [filterDay, setFilterDay] = useState('');
   const [filterTag, setFilterTag] = useState('');
+  const history = useJournalHistory(user?.uid || '', filterDay);
+  const { entries, loading, error } = history;
   const [showTemplates, setShowTemplates] = useState(false);
   const [sensitiveConsentStatus, setSensitiveConsentStatus] = useState<'checking' | 'allowed' | 'missing' | 'error'>('checking');
 
@@ -114,6 +116,7 @@ const Journal: React.FC = () => {
     if (window.confirm('¿Estás seguro de que quieres eliminar esta entrada?')) {
       try {
         await deleteEntry(entryId);
+        history.forgetArchived(entryId);
         toast.success('Entrada eliminada exitosamente');
       } catch (error) {
         logSanitizedClientError('Journal delete action failed', error);
@@ -147,17 +150,6 @@ const Journal: React.FC = () => {
     if (mood <= 8) return '😊';
     return '😄';
   };
-
-  if (loading && entries.length === 0) {
-    return (
-      <div className={`min-h-screen mood-canvas flex items-center justify-center`}>
-        <div className='text-center'>
-          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4'></div>
-          <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Cargando tu diario...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={`min-h-screen mood-canvas`}>
@@ -235,15 +227,16 @@ const Journal: React.FC = () => {
                 <span>Etiqueta</span>
                 <select value={filterTag} onChange={(event) => setFilterTag(event.target.value)}>
                   <option value=''>Todas las etiquetas</option>
+                  {filterTag && !tags.includes(filterTag) && <option value={filterTag}>{filterTag}</option>}
                   {tags.map(tag => <option key={tag} value={tag}>{tag}</option>)}
                 </select>
               </label>
             </div>
             <div className='diary-filter-footer'>
               <p role='status'>
-                {hasFilters && !error ? `${filteredEntries.length} ${filteredEntries.length === 1 ? 'entrada encontrada' : 'entradas encontradas'}` : ''}
+                {hasFilters && !error && !loading ? `${filteredEntries.length} ${filteredEntries.length === 1 ? 'entrada encontrada' : 'entradas encontradas'}` : ''}
               </p>
-              {entries.length === 50 && <p>La búsqueda cubre las 50 entradas más recientes.</p>}
+              {history.canLoadMore && <p>El texto y la etiqueta buscan en las entradas cargadas.</p>}
               {hasFilters && <button type='button' onClick={clearFilters}>Limpiar filtros</button>}
             </div>
           </section>
@@ -285,11 +278,12 @@ const Journal: React.FC = () => {
         {error && (
           <div className='mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'>
             <p>No se pudo cargar o actualizar el diario: {error}</p>
-            <button onClick={retryEntries} className='mt-2 underline'>Reintentar carga</button>
+            <button onClick={history.retry} className='mt-2 underline'>Reintentar carga</button>
           </div>
         )}
 
-        {!error && filteredEntries.length === 0 ? (
+        {loading && <p role='status' className='py-4 text-[var(--mood-text-muted)]'>Buscando entradas…</p>}
+        {!loading && !error && filteredEntries.length === 0 ? (
           <section className='diary-empty'>
             <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-2`}>
               {hasFilters ? 'No se encontraron entradas' : 'Tu diario está vacío'}
@@ -308,7 +302,7 @@ const Journal: React.FC = () => {
               </button>
             )}
           </section>
-        ) : !error ? (
+        ) : !loading && !error ? (
           <div className='diary-entry-list'>
             {filteredEntries.map((entry) => (
               <div
@@ -422,6 +416,24 @@ const Journal: React.FC = () => {
             ))}
           </div>
         ) : null}
+
+        {!loading && !error && (history.canLoadMore || history.pageError) && (
+          <div className='mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--mood-border)] pt-4'>
+            {history.canLoadMore && (
+              <button type='button' onClick={() => void history.loadMore()} disabled={history.paging || !history.stable}
+                className='editorial-solid min-h-[44px] rounded-lg px-4 py-2 disabled:opacity-60'>
+                {history.paging ? 'Cargando más…' : 'Cargar más'}
+              </button>
+            )}
+            {history.canLoadMore && !history.stable && !history.paging && <p role='status'>Espera a que se sincronice el diario para cargar más.</p>}
+            {history.pageError && (
+              <div role='status'>
+                <p>{history.pageError}</p>
+                <button type='button' className='min-h-[44px] underline' onClick={history.retry}>Recargar historial</button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Editor de Diario */}
@@ -432,6 +444,7 @@ const Journal: React.FC = () => {
             setEditingEntry(undefined);
             setSelectedTemplate(undefined);
           }}
+          onSaved={entryId => { void history.refreshArchived(entryId); }}
           entry={editingEntry}
           template={selectedTemplate}
         />
