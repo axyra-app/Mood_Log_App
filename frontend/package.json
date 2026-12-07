@@ -22,7 +22,7 @@
     "test:account-deletion": "firebase emulators:exec --only auth,firestore,storage --project demo-mood-log-rules --config ../firebase.json \"node --test tests/account-deletion/*.test.mjs\"",
     "test:api": "node --experimental-strip-types --test tests/api/*.test.mjs",
     "test:config": "node --test tests/config/*.test.mjs",
-    "test:unit": "node --experimental-strip-types --test tests/moodMetrics.test.mjs tests/analytics.test.mjs tests/healthContext.test.mjs tests/protectedRouteDecision.test.mjs tests/adultEligibility.test.mjs tests/dailyPhrase.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/moodMetrics.test.mjs tests/analytics.test.mjs tests/healthContext.test.mjs tests/protectedRouteDecision.test.mjs tests/adultEligibility.test.mjs tests/dailyPhrase.test.mjs tests/journalFilters.test.mjs",
     "verify:pwa": "node scripts/verifyPwaBuild.mjs",
     "vercel-build": "npm run build",
     "test:design": "playwright test --config playwright.design.config.ts",
