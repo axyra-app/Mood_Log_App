@@ -41,6 +41,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
   const [newEmotion, setNewEmotion] = useState('');
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const saveInFlight = useRef(false);
 
   useEffect(() => {
     if (textareaRef.current && window.matchMedia('(pointer: fine)').matches) {
@@ -58,7 +59,18 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
     };
   }, []);
 
+  useEffect(() => {
+    if (!isSaving) return;
+    const warnAboutPendingSave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnAboutPendingSave);
+    return () => window.removeEventListener('beforeunload', warnAboutPendingSave);
+  }, [isSaving]);
+
   const handleSave = async () => {
+    if (saveInFlight.current || isAnalyzing) return;
     if (!title.trim() || !content.trim()) {
       toast.error('Por favor completa el título y contenido');
       return;
@@ -69,6 +81,12 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
       return;
     }
 
+    if (!navigator.onLine) {
+      toast.error('No hay conexión. Tu texto sigue aquí; cuando vuelva, pulsa Guardar.');
+      return;
+    }
+
+    saveInFlight.current = true;
     setIsSaving(true);
     try {
       const entryData = {
@@ -100,13 +118,15 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
       onClose();
     } catch (error) {
       logSanitizedClientError('Journal save action failed', error);
-      toast.error('Error al guardar la entrada');
+      toast.error('No se pudo guardar. Tu texto sigue aquí; inténtalo de nuevo.');
     } finally {
+      saveInFlight.current = false;
       setIsSaving(false);
     }
   };
 
   const handleAnalyze = async () => {
+    if (saveInFlight.current || isAnalyzing) return;
     if (!content.trim()) {
       toast.error('Por favor escribe algo antes de analizar');
       return;
@@ -133,9 +153,11 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey) {
-      handleSave();
+      e.preventDefault();
+      void handleSave();
     } else if (e.key === ' ' && e.ctrlKey) {
-      handleAnalyze();
+      e.preventDefault();
+      void handleAnalyze();
     }
   };
 
@@ -199,7 +221,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
             <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-1 sm:gap-3">
               <button
                 onClick={handleAnalyze}
-                disabled={isAnalyzing || !content.trim() || !aiDataConsent}
+                disabled={isSaving || isAnalyzing || !content.trim() || !aiDataConsent}
                 className="flex items-center space-x-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 disabled:opacity-50 transition-colors"
               >
                 <Sparkles className="w-4 h-4" />
@@ -207,14 +229,15 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
               </button>
               <button
                 onClick={handleSave}
-                disabled={isSaving || !title.trim() || !content.trim()}
+                disabled={isSaving || isAnalyzing || !title.trim() || !content.trim()}
                 className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSaving ? 'Guardando...' : 'Guardar'}</span>
               </button>
               <button 
-                onClick={onClose} 
+                onClick={() => { if (!saveInFlight.current) onClose(); }}
+                disabled={isSaving}
                 aria-label="Cerrar editor"
                 className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
               >
@@ -222,10 +245,13 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
               </button>
             </div>
           </div>
+          <p role="status" className={isSaving ? 'mt-2 text-sm text-gray-700' : 'sr-only'}>
+            {isSaving ? 'Guardado pendiente de confirmación. Mantén el diario abierto.' : ''}
+          </p>
         </div>
 
         {/* Content */}
-        <div className="min-w-0 p-4 sm:p-6">
+        <fieldset disabled={isSaving} className="min-w-0 border-0 p-4 sm:p-6">
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
             {/* Main Editor - Takes 2 columns */}
             <div className="lg:col-span-2 space-y-6">
@@ -528,7 +554,7 @@ const JournalEditor: React.FC<JournalEditorProps> = ({ entry, template, prompt, 
               </div>
             </div>
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
   );
