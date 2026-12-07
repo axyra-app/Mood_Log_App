@@ -3,7 +3,7 @@ import { getFirestore, type CollectionReference, type DocumentData, type Documen
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { PushSubscription, sendNotification } from 'web-push';
 import { getFirebaseAdminApp } from './_lib/firebaseAdmin.ts';
-import { beginSchedulerRun, classifyDispatch, getSchedulerSource, readSchedulerHealth, readSchedulerStatus, type DispatchCounts } from './_lib/pushSchedulerHealth.ts';
+import { beginSchedulerRun, classifyDispatch, getSchedulerSource, readSchedulerHealth, readSchedulerStatus, recordIdleMinuteDispatch, type DispatchCounts } from './_lib/pushSchedulerHealth.ts';
 import { readRequestBodyWithinLimit } from './_lib/requestUtils.ts';
 import { dueDay, localClock, nextReminderCheck, parkedCheckAt } from './_lib/reminderClock.ts';
 
@@ -288,13 +288,19 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
             return json({ accepted: 0, attemptConsumed: true }, 502);
           }
         }
-        const finish = await beginSchedulerRun(db, source, 'dispatch', now.getTime());
+        const startDispatch = () => beginSchedulerRun(db, source, 'dispatch', minuteDispatch ? clock().getTime() : now.getTime());
+        let finish = minuteDispatch ? undefined : await startDispatch();
         const counts: DispatchCounts = { attempted: 0, accepted: 0, rejected: 0, unknown: 0, expired: 0 };
         try {
           const cloudflareMaxRecords = 75;
           const batch = minuteDispatch
             ? await reminders.where('nextCheckAt', '<=', now.getTime()).orderBy('nextCheckAt').limit(40).get()
             : source === 'cloudflare' ? await reminders.limit(cloudflareMaxRecords + 1).get() : await reminders.get();
+          if (minuteDispatch && batch.empty) {
+            await recordIdleMinuteDispatch(db, source, now.getTime(), clock().getTime(), counts);
+            return json({ ok: true, ...counts, failed: 0, outcome: 'no-pending' });
+          }
+          finish ??= await startDispatch();
           if (!minuteDispatch && source === 'cloudflare' && batch.size > cloudflareMaxRecords) {
             await finish(clock().getTime(), 'error', counts);
             return json({ ok: false, outcome: 'scan-limit' }, 503);
@@ -383,7 +389,10 @@ export function createPushReminderHandler(deliver?: typeof sendNotification, clo
           await finish(clock().getTime(), outcome, counts);
           return json({ ok: true, ...counts, failed: counts.rejected + counts.unknown, outcome });
         } catch (error) {
-          await finish(clock().getTime(), 'error', counts).catch(() => {});
+          try {
+            finish ??= await startDispatch();
+            await finish(clock().getTime(), 'error', counts);
+          } catch { /* preserve the original dispatch error */ }
           throw error;
         }
       }
