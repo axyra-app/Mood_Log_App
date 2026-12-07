@@ -154,7 +154,6 @@ const MoodFlowSimple: React.FC = () => {
           sleep,
           activities,
           emotions,
-          notes: feelings,
           createdAt: new Date().toISOString(),
         }], 'registro actual').moodData, AI_CONSENT_VERSION);
       setAiAnalysis({
@@ -622,7 +621,7 @@ const MoodFlowSimple: React.FC = () => {
                   onChange={(event) => setAiDataConsent(event.target.checked)}
                   className='mt-1'
                 />
-                <span>Si solicito una reflexión, autorizo enviar a Groq mis datos de estado de ánimo, medidas, actividades, emociones y notas, que pueden revelar datos sensibles de salud. Puedo guardar el registro sin solicitar IA. Este permiso se recuerda en este dispositivo.</span>
+                <span>Si solicito una reflexión, autorizo enviar a Groq mis datos de estado de ánimo, medidas, actividades y emociones, que pueden revelar datos sensibles de salud. El texto de mi nota no se envía en esta reflexión. Puedo guardar el registro sin solicitar IA. Este permiso se recuerda en este dispositivo.</span>
               </label>
               )}
               {!aiAnalysis && (

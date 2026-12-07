@@ -353,7 +353,7 @@ const AdvancedReports: React.FC = () => {
         <div className={`p-4 sm:p-6 rounded-lg shadow-lg mb-6 sm:mb-8 ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
           <h2 className={`text-lg sm:text-xl font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Generar Nuevo Reporte</h2>
           <p className={`mb-4 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-            Al generar un análisis con IA, se enviarán a Groq los registros o entradas del período seleccionado, que pueden revelar datos sensibles sobre tu salud o estado de ánimo. {GROQ_RETENTION_DISCLOSURE} Puedes recordar este permiso en este dispositivo y retirarlo en Configuración.
+            El reporte de ánimo envía a Groq fechas, puntuaciones, emociones y actividades del período, sin el texto libre de tus notas de ánimo. Si eliges el reporte de diario, se envía el texto de las entradas seleccionadas. Ambos pueden revelar datos sensibles. {GROQ_RETENTION_DISCLOSURE} Puedes recordar este permiso en este dispositivo y retirarlo en Configuración.
           </p>
 
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6'>
@@ -449,7 +449,7 @@ const AdvancedReports: React.FC = () => {
               className='mt-1 h-4 w-4 shrink-0 accent-purple-600'
             />
             <span>
-              Autorizo enviar a Groq los registros o entradas del período seleccionado, que pueden contener datos sensibles sobre mi salud, para generar este análisis y su PDF. {GROQ_RETENTION_DISCLOSURE} Puedo no generar el reporte.
+              Autorizo enviar a Groq, para el reporte que elija, los datos de ánimo sin el texto libre de mis notas de ánimo o el texto de las entradas seleccionadas si elijo el reporte de diario. Estos datos sensibles se usan para generar el análisis y su PDF. {GROQ_RETENTION_DISCLOSURE} Puedo no generar el reporte.
              Este permiso se recuerda en este dispositivo.</span>
               </label>
               )}

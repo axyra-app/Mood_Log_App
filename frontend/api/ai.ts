@@ -499,7 +499,7 @@ const MOOD_LOG_KEYS = new Set([
   'date', 'mood', 'energy', 'stress', 'sleep', 'emotions', 'activities', 'notes',
 ]);
 
-const getMoodData = (body: AiRequest): string | null => {
+export const getMoodData = (body: AiRequest): string | null => {
   if (!isObjectRecord(body.moodData) || !hasOnlyKeys(body.moodData, MOOD_DATA_KEYS)) {
     return null;
   }
@@ -540,10 +540,7 @@ const getMoodData = (body: AiRequest): string | null => {
         log[key] = value[key];
       }
     }
-    if (value.notes !== undefined) {
-      if (typeof value.notes !== 'string' || value.notes.length > 180) return null;
-      log.notes = value.notes;
-    }
+    // Older installed clients may still send notes. Discard them before serializing for the provider.
     moodLogs.push(log);
   }
 
