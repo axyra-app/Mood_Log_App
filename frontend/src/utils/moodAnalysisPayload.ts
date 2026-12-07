@@ -1,4 +1,4 @@
-import { toDate } from './moodMetrics';
+import { toDate } from './moodMetrics.ts';
 
 const MAX_ANALYSIS_RECORDS = 60;
 const MAX_ANALYSIS_PAYLOAD_LENGTH = 18_000;
@@ -11,7 +11,6 @@ export interface MoodAnalysisLog {
   sleep?: number;
   emotions: string[];
   activities: string[];
-  notes: string;
 }
 
 export interface MoodAnalysisRequestData {
@@ -28,7 +27,6 @@ export interface MoodAnalysisSourceLog {
   sleep?: number;
   emotions?: string[];
   activities?: string[];
-  notes?: string;
 }
 
 export interface PreparedMoodAnalysis {
@@ -60,23 +58,12 @@ export const prepareMoodAnalysis = (logs: MoodAnalysisSourceLog[], period: strin
       ...(Number.isFinite(log.sleep) ? { sleep: log.sleep } : {}),
       emotions: trimList(log.emotions),
       activities: trimList(log.activities),
-      notes: typeof log.notes === 'string' ? log.notes.trim().slice(0, 180) : '',
     }));
 
   const moodData: MoodAnalysisRequestData = { period, moodLogs };
   const serializedLength = (): number =>
     new TextEncoder().encode(JSON.stringify(moodData)).byteLength;
 
-  if (serializedLength() > MAX_ANALYSIS_PAYLOAD_LENGTH) {
-    moodLogs.forEach((log) => {
-      log.notes = log.notes.slice(0, 60);
-    });
-  }
-  if (serializedLength() > MAX_ANALYSIS_PAYLOAD_LENGTH) {
-    moodLogs.forEach((log) => {
-      log.notes = '';
-    });
-  }
   while (serializedLength() > MAX_ANALYSIS_PAYLOAD_LENGTH && moodLogs.length > 1) {
     moodLogs.pop();
   }

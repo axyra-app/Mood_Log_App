@@ -419,7 +419,7 @@ const Statistics: React.FC = () => {
               onChange={(event) => setAiDataConsent(event.target.checked)}
               className='mt-0.5 h-5 w-5 shrink-0 accent-purple-600'
             />
-            <span>Autorizo enviar a Groq mis registros de ánimo, energía, estrés, sueño, notas, emociones y actividades de este período; pueden revelar datos sensibles de salud. El análisis usará como máximo 60 registros recientes. {GROQ_RETENTION_DISCLOSURE} Puedo no solicitarlo. Este permiso se recuerda en este dispositivo.</span>
+            <span>Autorizo enviar a Groq mis registros de ánimo, energía, estrés, sueño, emociones y actividades de este período; pueden revelar datos sensibles de salud. El texto de mis notas de ánimo no se envía. El análisis usará como máximo 60 registros recientes. {GROQ_RETENTION_DISCLOSURE} Puedo no solicitarlo. Este permiso se recuerda en este dispositivo.</span>
               </label>
               )}
 
