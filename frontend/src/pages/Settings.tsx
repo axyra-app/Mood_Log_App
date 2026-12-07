@@ -13,6 +13,7 @@ import { setAnalyticsConsent } from '../services/analytics';
 import { ANALYTICS_CONSENT_VERSION } from '../utils/legalVersions';
 import DataExportSettings from '../components/DataExportSettings';
 import { deleteCurrentAccount } from '../services/accountDeletionService';
+import { ACCOUNT_DELETION_REQUEST_EMAIL, canUseAccountDeletion } from '../utils/accountDeletionAvailability';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 type SettingsState = {
@@ -24,7 +25,11 @@ type SettingsState = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const accountDeletionEnabled = import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true';
+const accountDeletionEnabled = canUseAccountDeletion(
+  import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true',
+  import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true'
+    && import.meta.env.VITE_FIREBASE_PROJECT_ID === 'demo-mood-log-local',
+);
 
 const Settings: React.FC = () => {
   const { user, logout } = useAuth();
@@ -184,6 +189,7 @@ const Settings: React.FC = () => {
 
   const handleDeleteAccount = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!accountDeletionEnabled) return;
     if (!user || deletionConfirmation !== 'ELIMINAR') {
       toast.error('Escribe ELIMINAR para confirmar la eliminación de la cuenta.');
       return;
@@ -402,15 +408,21 @@ const Settings: React.FC = () => {
                 <p className={`mt-2 text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                   No podrás deshacer esta acción desde la app. Las copias de seguridad, los registros operativos y los datos enviados a proveedores de IA pueden conservarse por separado. Consulta la <Link to='/privacy' className='underline underline-offset-2'>política de privacidad</Link>.
                 </p>
-                {!canReauthenticateForDeletion && (
+                {accountDeletionEnabled && !canReauthenticateForDeletion && (
                   <p role='note' className={`mt-3 text-sm ${isDarkMode ? 'text-amber-200' : 'text-amber-800'}`}>
                     La verificación segura para tu método de acceso aún no está disponible. Contacta soporte para eliminar tu cuenta.
                   </p>
                 )}
                 {!accountDeletionEnabled && (
-                  <p role='note' className={`mt-3 text-sm ${isDarkMode ? 'text-amber-200' : 'text-amber-800'}`}>
-                    La eliminación está temporalmente deshabilitada mientras se valida la configuración segura del servicio.
-                  </p>
+                  <div className={`mt-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                    <p>El borrado automático está pausado. Puedes solicitar la eliminación por correo sin enviar tu contraseña ni entradas del diario.</p>
+                    <a
+                      href={`mailto:${ACCOUNT_DELETION_REQUEST_EMAIL}`}
+                      className='mt-1 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2'
+                    >
+                      Solicitar eliminación por correo
+                    </a>
+                  </div>
                 )}
                 {!deletionDialogOpen ? (
                   <button
