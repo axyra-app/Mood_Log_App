@@ -1,5 +1,5 @@
 import { Edit, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
@@ -9,6 +9,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useJournal } from '../hooks/useJournal';
 import { hasCurrentSensitiveSelfReportConsent } from '../services/sensitiveDataConsentService';
 import { JournalEntry, JournalTemplate } from '../types';
+import { availableJournalTags, filterJournalEntries } from '../utils/journalFilters';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 const Journal: React.FC = () => {
@@ -23,6 +24,9 @@ const Journal: React.FC = () => {
   const [editingEntry, setEditingEntry] = useState<JournalEntry | undefined>(undefined);
   const [selectedTemplate, setSelectedTemplate] = useState<JournalTemplate | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [filterDay, setFilterDay] = useState('');
+  const [filterTag, setFilterTag] = useState('');
   const [showTemplates, setShowTemplates] = useState(false);
   const [sensitiveConsentStatus, setSensitiveConsentStatus] = useState<'checking' | 'allowed' | 'missing' | 'error'>('checking');
 
@@ -72,14 +76,17 @@ const Journal: React.FC = () => {
     }
   }, [error]);
 
-  const filteredEntries = entries.filter((entry) => {
-    const matchesSearch =
-      entry.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
-
-    return matchesSearch;
-  });
+  const tags = useMemo(() => availableJournalTags(entries), [entries]);
+  const filteredEntries = useMemo(() => filterJournalEntries(entries, {
+    text: searchTerm, tag: filterTag, day: filterDay,
+  }), [entries, searchTerm, filterTag, filterDay]);
+  const hasFilters = Boolean(searchTerm.trim() || filterDay || filterTag);
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterDay('');
+    setFilterTag('');
+    searchInput.current?.focus();
+  };
 
   const handleCreateEntry = () => {
     if (sensitiveConsentStatus !== 'allowed') {
@@ -183,7 +190,7 @@ const Journal: React.FC = () => {
             <div className='flex flex-col sm:flex-row gap-2 sm:gap-3'>
               <button
                 onClick={handleCreateEntry}
-                className='flex items-center justify-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-200 w-full sm:w-auto'
+                className='flex items-center justify-center space-x-2 px-4 py-2 editorial-solid rounded-lg transition-all duration-200 w-full sm:w-auto'
               >
                 <Plus className='w-4 h-4' />
                 <span className='text-sm sm:text-base'>Nueva Entrada</span>
@@ -203,29 +210,43 @@ const Journal: React.FC = () => {
 
             </div>
 
-            {/* Filtros - Responsive */}
-            <div className='flex flex-col sm:flex-row gap-2 sm:gap-3'>
-              <div className='relative flex-1'>
-                <Search
-                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 ${
-                    isDarkMode ? 'text-gray-500' : 'text-gray-400'
-                  } w-4 h-4`}
-                />
-                <input
-                  type='text'
-                  placeholder='Buscar entradas...'
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className={`pl-10 pr-4 py-2 border ${
-                    isDarkMode
-                      ? 'border-gray-600 bg-gray-800 text-white placeholder-gray-400'
-                      : 'border-gray-300 bg-white text-gray-900 placeholder-gray-500'
-                  } rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full`}
-                />
-              </div>
-
-            </div>
           </div>
+
+          <section className='diary-filters' aria-label='Buscar y filtrar entradas'>
+            <div className='diary-filter-fields'>
+              <label>
+                <span>Buscar entradas</span>
+                <span className='diary-search-field'>
+                  <Search size={18} aria-hidden='true' />
+                  <input
+                    type='search'
+                    ref={searchInput}
+                    placeholder='Título, contenido o etiqueta'
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                  />
+                </span>
+              </label>
+              <label>
+                <span>Fecha</span>
+                <input type='date' value={filterDay} onChange={(event) => setFilterDay(event.target.value)} />
+              </label>
+              <label>
+                <span>Etiqueta</span>
+                <select value={filterTag} onChange={(event) => setFilterTag(event.target.value)}>
+                  <option value=''>Todas las etiquetas</option>
+                  {tags.map(tag => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className='diary-filter-footer'>
+              <p role='status'>
+                {hasFilters && !error ? `${filteredEntries.length} ${filteredEntries.length === 1 ? 'entrada encontrada' : 'entradas encontradas'}` : ''}
+              </p>
+              {entries.length === 50 && <p>La búsqueda cubre las 50 entradas más recientes.</p>}
+              {hasFilters && <button type='button' onClick={clearFilters}>Limpiar filtros</button>}
+            </div>
+          </section>
 
           {/* Plantillas */}
           {showTemplates && (
@@ -271,17 +292,17 @@ const Journal: React.FC = () => {
         {!error && filteredEntries.length === 0 ? (
           <section className='diary-empty'>
             <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-2`}>
-              {searchTerm ? 'No se encontraron entradas' : 'Tu diario está vacío'}
+              {hasFilters ? 'No se encontraron entradas' : 'Tu diario está vacío'}
             </h3>
             <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'} mb-6`}>
-              {searchTerm
-                ? 'Intenta con otros términos de búsqueda'
+              {hasFilters
+                ? 'Prueba otra búsqueda o cambia los filtros.'
                 : 'Cuando escribas tu primera entrada, podrás volver a leerla aquí.'}
             </p>
-            {!searchTerm && (
+            {!hasFilters && (
               <button
                 onClick={handleCreateEntry}
-                className='px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-200'
+                className='px-6 py-3 editorial-solid rounded-lg transition-all duration-200'
               >
                 Crear Primera Entrada
               </button>
