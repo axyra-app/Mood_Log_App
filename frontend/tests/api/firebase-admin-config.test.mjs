@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 import {
@@ -122,4 +123,41 @@ test('accepts only the current disclosure version for sending content to Groq', 
   assert.equal(hasCurrentAiConsent('co-ai-groq-v0'), false);
   assert.equal(hasCurrentAiConsent(undefined), false);
   assert.equal(hasCurrentAiConsent({ version: 'co-ai-groq-v3-retention-and-location' }), false);
+});
+
+test('accepts only the exact local Storage emulator URL and rejects alternate routing outside development', () => {
+  const baseEnv = {
+    NODE_ENV: 'development',
+    MOOD_LOG_USE_FIREBASE_EMULATORS: 'true',
+    FIREBASE_PROJECT_ID: 'demo-mood-log-local',
+    FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+    FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
+    STORAGE_EMULATOR_HOST: 'http://127.0.0.1:9199',
+    FIREBASE_STORAGE_EMULATOR_HOST: '127.0.0.1:9199',
+  };
+  const source = `
+    import { getFirebaseAdminApp } from './api/_lib/firebaseAdmin.ts';
+    try { console.log(getFirebaseAdminApp().options.projectId); }
+    catch (error) { console.log(error.code); }
+  `;
+  const run = (overrides) => {
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', source], {
+      cwd: new URL('../../', import.meta.url),
+      env: { ...baseEnv, ...overrides },
+      encoding: 'utf-8',
+      timeout: 5000,
+    });
+    assert.equal(child.status, 0, child.stderr);
+    return child.stdout.trim();
+  };
+  assert.equal(run({}), 'demo-mood-log-local');
+  assert.equal(run({ STORAGE_EMULATOR_HOST: '127.0.0.1:9199' }), 'unsafe-emulator-configuration');
+  assert.equal(run({ FIREBASE_STORAGE_EMULATOR_HOST: 'other.invalid:9199' }), 'unsafe-emulator-configuration');
+  assert.equal(run({
+    NODE_ENV: 'production',
+    MOOD_LOG_USE_FIREBASE_EMULATORS: 'false',
+    FIREBASE_AUTH_EMULATOR_HOST: '',
+    FIRESTORE_EMULATOR_HOST: '',
+    STORAGE_EMULATOR_HOST: '',
+  }), 'unsafe-emulator-configuration');
 });

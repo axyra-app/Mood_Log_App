@@ -13,7 +13,7 @@ test('push opt-in across Android and iOS, schedule claim, expiry and device revo
     NODE_ENV: 'development', MOOD_LOG_USE_FIREBASE_EMULATORS: 'true',
     FIREBASE_PROJECT_ID: 'demo-mood-log-local',
     FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
-    STORAGE_EMULATOR_HOST: '127.0.0.1:9199',
+    STORAGE_EMULATOR_HOST: 'http://127.0.0.1:9199',
     PUSH_PUBLIC_KEY: 'test-public', PUSH_PRIVATE_KEY: 'test-private',
     PUSH_SCHEDULER_SECRET: randomUUID(),
   });

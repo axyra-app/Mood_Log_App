@@ -397,10 +397,10 @@ const Settings: React.FC = () => {
                   Eliminar cuenta y datos
                 </h3>
                 <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                  Borra permanentemente tu cuenta de Mood Log, perfil, registros, diario, preferencias y archivos privados guardados por la aplicación.
+                  Elimina el acceso a tu cuenta y quita tu perfil, diario, registros, preferencias y archivos privados de los sistemas activos de Mood Log.
                 </p>
                 <p className={`mt-2 text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Esta acción no se puede deshacer. Los datos que hayas enviado a proveedores externos de IA pueden estar sujetos a sus propias políticas de conservación.
+                  No podrás deshacer esta acción desde la app. Las copias de seguridad, los registros operativos y los datos enviados a proveedores de IA pueden conservarse por separado. Consulta la <Link to='/privacy' className='underline underline-offset-2'>política de privacidad</Link>.
                 </p>
                 {!canReauthenticateForDeletion && (
                   <p role='note' className={`mt-3 text-sm ${isDarkMode ? 'text-amber-200' : 'text-amber-800'}`}>
@@ -424,7 +424,7 @@ const Settings: React.FC = () => {
                 ) : (
                   <form onSubmit={handleDeleteAccount} className={`mt-5 space-y-4 rounded-lg border p-4 ${isDarkMode ? 'border-gray-700 bg-gray-900/60' : 'border-gray-200 bg-gray-50'}`}>
                     <div role='alert' className={`text-sm font-medium ${isDarkMode ? 'text-red-200' : 'text-red-800'}`}>
-                      Se eliminarán de forma permanente tu cuenta y los datos de Mood Log. No podrás recuperarlos.
+                      Perderás el acceso a tu cuenta y a los datos eliminados de la app. Esto no borra en el acto las copias de seguridad ni los datos de proveedores.
                     </div>
                     {hasPasswordProvider && (
                       <div>

@@ -89,14 +89,17 @@ const assertLocalEmulatorConfiguration = (): void => {
   const requiredHosts: Record<string, string> = {
     FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
     FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
-    STORAGE_EMULATOR_HOST: '127.0.0.1:9199',
+    STORAGE_EMULATOR_HOST: 'http://127.0.0.1:9199',
   };
   const isDevelopment = process.env.NODE_ENV === 'development';
   const usesDemoProject = process.env.FIREBASE_PROJECT_ID === LOCAL_EMULATOR_PROJECT_ID;
   const hostsMatch = Object.entries(requiredHosts)
     .every(([key, value]) => process.env[key] === value);
 
-  if (!isDevelopment || !usesDemoProject || !hostsMatch) {
+  const firebaseStorageHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
+  const storageAliasMatches = !firebaseStorageHost || firebaseStorageHost === '127.0.0.1:9199';
+
+  if (!isDevelopment || !usesDemoProject || !hostsMatch || !storageAliasMatches) {
     throw new FirebaseAdminConfigurationError(
       'unsafe-emulator-configuration',
       'Los emuladores requieren desarrollo local, el proyecto demo y hosts loopback exactos.',
@@ -109,6 +112,7 @@ export const getFirebaseAdminApp = (storageBucket?: string) => {
     process.env.FIREBASE_AUTH_EMULATOR_HOST,
     process.env.FIRESTORE_EMULATOR_HOST,
     process.env.STORAGE_EMULATOR_HOST,
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST,
   ];
   const emulatorMode = process.env.MOOD_LOG_USE_FIREBASE_EMULATORS === 'true';
   if (!emulatorMode && emulatorHosts.some(Boolean)) {
