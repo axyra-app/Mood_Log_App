@@ -1,3 +1,4 @@
+import { canUseAccountDeletion } from '../src/utils/accountDeletionAvailability.ts';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
@@ -148,9 +149,13 @@ const deleteAccountHandler = createDeleteAccountHandler({
 
 export default {
   fetch: withApiCors(async (request: Request): Promise<Response> => {
-    if (process.env.ACCOUNT_DELETION_ENABLED !== 'true') {
+    const isolatedLocal = process.env.NODE_ENV === 'development'
+      && process.env.MOOD_LOG_USE_FIREBASE_EMULATORS === 'true'
+      && process.env.FIREBASE_PROJECT_ID === 'demo-mood-log-local';
+    if (!canUseAccountDeletion(process.env.ACCOUNT_DELETION_ENABLED === 'true', isolatedLocal)) {
       return jsonResponse(503, {
-        error: 'La eliminación de cuenta aún no está habilitada para este entorno.',
+        error: 'El borrado automático está pausado. Puedes solicitar la eliminación por correo.',
+        code: 'ACCOUNT_DELETION_PAUSED',
       });
     }
     return deleteAccountHandler(request);

@@ -1,7 +1,7 @@
 # Mood Log · Validación de retención antes de la beta
 Revisión técnica: 6 de diciembre de 2026 (Colombia). **No certifica cumplimiento ni verifica la configuración de las cuentas de producción.**
 
-Decisión actual: mantener desactivado el borrado de cuenta en la app pública hasta contrastar la configuración real, ensayar la restauración sin reintroducir datos borrados y revisar la comunicación al titular. No cambiar retención, activar facturación ni restaurar copias reales como parte de esta revisión.
+Decisión actual: pausar temporalmente el autoservicio de borrado, manteniendo el canal por correo para atender solicitudes. Reactivar solo con aprobación explícita, después de contrastar la configuración real, ensayar la restauración sin reintroducir datos borrados y revisar la comunicación al titular. La pausa controla la interfaz web y el endpoint del autoservicio; no cambia la conservación ni afecta la exportación o el retiro de autorizaciones. No cambiar retención, activar facturación ni restaurar copias reales como parte de esta revisión.
 
 ## Inventario verificable
 

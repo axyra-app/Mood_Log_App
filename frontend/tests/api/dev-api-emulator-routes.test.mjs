@@ -23,7 +23,7 @@ test('local API bridge routes every frontend API endpoint without auth to its ha
       assert.match((await response.json()).error, /no está configurado/i);
     }
     if (path === '/api/delete-account') {
-      assert.match((await response.json()).error, /no está habilitada/i);
+      assert.equal((await response.json()).code, 'ACCOUNT_DELETION_PAUSED');
     }
   }
 });

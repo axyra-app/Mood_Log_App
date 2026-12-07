@@ -1,3 +1,4 @@
+import { ACCOUNT_DELETION_REQUEST_EMAIL } from '../utils/accountDeletionAvailability';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -233,10 +234,10 @@ const PrivacySimple: React.FC = () => {
                 9. CONTACTO
               </h2>
               <p className="text-lg leading-relaxed">
-                Si tienes preguntas sobre esta política de privacidad, puedes contactarnos en:
+                Si tienes preguntas sobre esta política de privacidad o quieres solicitar la eliminación de tu cuenta o datos, escríbenos. No envíes contraseñas ni entradas del diario.
               </p>
               <div className="mt-4 space-y-2">
-                <p>📧 Email: <a className="underline" href="mailto:moodloga@gmail.com">moodloga@gmail.com</a></p>
+                <p>📧 Email: <a className="underline" href={`mailto:${ACCOUNT_DELETION_REQUEST_EMAIL}`}>{ACCOUNT_DELETION_REQUEST_EMAIL}</a></p>
                 <p>📞 Teléfono: <a className="underline" href="tel:+573187249579">+57 318 724 9579</a></p>
                 <p>📍 Ubicación: Envigado, Antioquia, Colombia</p>
               </div>

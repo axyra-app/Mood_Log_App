@@ -39,19 +39,50 @@ test('requires a valid, recent authentication timestamp', () => {
   assert.equal(isRecentAuthentication('1800000000', NOW_SECONDS), false);
 });
 
-test('keeps account deletion disabled by default in deployed environments', async () => {
-  const priorValue = process.env.ACCOUNT_DELETION_ENABLED;
-  delete process.env.ACCOUNT_DELETION_ENABLED;
+test('the pause blocks public deletion before any services even if the production feature flag is on', async () => {
+  const changes = {
+    NODE_ENV: 'production',
+    ACCOUNT_DELETION_ENABLED: 'true',
+    MOOD_LOG_USE_FIREBASE_EMULATORS: 'true',
+    FIREBASE_PROJECT_ID: 'demo-mood-log-local',
+  };
+  const previous = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]));
+  Object.assign(process.env, changes);
   try {
     const response = await deleteAccountApi.fetch(new Request('https://example.test/api/delete-account', {
       method: 'POST',
-      headers: { Authorization: 'Bearer token' },
+      headers: { Authorization: 'Bearer synthetic-token' },
     }));
     assert.equal(response.status, 503);
-    assert.match((await response.json()).error, /aún no está habilitada/);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.equal((await response.json()).code, 'ACCOUNT_DELETION_PAUSED');
   } finally {
-    if (priorValue === undefined) delete process.env.ACCOUNT_DELETION_ENABLED;
-    else process.env.ACCOUNT_DELETION_ENABLED = priorValue;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('only the isolated local dev entry point can reach method validation during the pause', async () => {
+  const changes = {
+    NODE_ENV: 'development',
+    ACCOUNT_DELETION_ENABLED: 'true',
+    MOOD_LOG_USE_FIREBASE_EMULATORS: 'true',
+    FIREBASE_PROJECT_ID: 'demo-mood-log-local',
+  };
+  const previous = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]));
+  Object.assign(process.env, changes);
+  try {
+    const request = new Request('http://127.0.0.1/api/delete-account');
+    assert.equal((await deleteAccountApi.fetch(request)).status, 405);
+    process.env.FIREBASE_PROJECT_ID = 'not-the-isolated-demo';
+    assert.equal((await deleteAccountApi.fetch(request)).status, 503);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
 
