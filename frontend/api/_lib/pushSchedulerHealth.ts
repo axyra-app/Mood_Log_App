@@ -28,6 +28,7 @@ interface Run {
 
 const freshnessMs = 12 * 60_000;
 const maxRunningMs = 60_000;
+const idleHeartbeatMs = 5 * 60_000;
 const healthDoc = (db: Firestore, channel: Channel) => db.collection('pushSchedulerHealth').doc(channel);
 
 export function classifyDispatch(counts: DispatchCounts): Outcome {
@@ -49,6 +50,21 @@ export async function beginSchedulerRun(db: Firestore, source: Source, channel: 
       tx.set(ref, { [source]: { id, startedAt, finishedAt, outcome, ...(counts && { counts }) } }, { mergeFields: [source] });
     });
   };
+}
+
+// A minute dispatch with an empty due query needs no running marker: it
+// performed no delivery work. Keep one periodic completion for liveness.
+export async function recordIdleMinuteDispatch(db: Firestore, source: Source, startedAt: number, finishedAt: number, counts: DispatchCounts) {
+  const ref = healthDoc(db, 'dispatch');
+  await db.runTransaction(async (tx) => {
+    const current = (await tx.get(ref)).data()?.[source] as Run | undefined;
+    if (current) {
+      const age = startedAt - current.startedAt;
+      // Never obscure a recent result, an overlapping run, or a fresh incomplete run.
+      if (age < idleHeartbeatMs || (current.finishedAt === undefined && age <= freshnessMs)) return;
+    }
+    tx.set(ref, { [source]: { id: randomUUID(), startedAt, finishedAt, outcome: 'no-pending', counts } }, { mergeFields: [source] });
+  });
 }
 
 function summarize(data: Record<string, Run> | undefined, now: number) {

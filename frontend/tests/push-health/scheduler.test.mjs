@@ -4,7 +4,7 @@ import test from 'node:test';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createPushReminderHandler, isFreshAppleCanarySubscription, isFreshCanarySubscription } from '../../api/push-reminders.ts';
-import { beginSchedulerRun, readSchedulerStatus } from '../../api/_lib/pushSchedulerHealth.ts';
+import { beginSchedulerRun, readSchedulerStatus, recordIdleMinuteDispatch } from '../../api/_lib/pushSchedulerHealth.ts';
 
 test('Apple pairing requires a fresh server-side registration and a supported Apple provider', () => {
   const apple = 'https://web.push.apple.com/test';
@@ -184,7 +184,9 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal((await dispatch('cloudflare')).outcome, 'no-pending');
     assert.equal((await coverage()).total, (await coverage()).indexed);
     assert.equal((await registrations.doc('minute-account').get()).data().nextCheckAt, Date.parse('2026-12-04T17:23:00Z'));
+    const beforeIdle = (await db.collection('pushSchedulerHealth').doc('dispatch').get()).updateTime;
     assert.equal((await minuteRun()).outcome, 'no-pending');
+    assert.ok((await db.collection('pushSchedulerHealth').doc('dispatch').get()).updateTime.isEqual(beforeIdle));
     now = new Date('2026-12-04T17:23:00Z');
     const minuteRuns = await Promise.all([minuteRun(), minuteRun(), dispatch('github-actions')]);
     assert.equal(minuteRuns.reduce((sum, result) => sum + result.accepted, 0), 2);
@@ -197,6 +199,42 @@ test('health, Bogotá cutoff, cross-scheduler overlap and expiration on isolated
     assert.equal((await minuteRun()).accepted, 1);
     assert.equal((await minuteRun()).outcome, 'no-pending');
     assert.equal(deliveries.get('minute-future'), 1);
+  } finally {
+    await deleteApp(app);
+  }
+});
+
+test('idle minute heartbeats avoid repeated writes and do not erase overlapping or recent unhealthy runs', async () => {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:18080');
+  const app = initializeApp({ projectId: 'demo-mood-log-push-health' }, randomUUID());
+  const db = getFirestore(app);
+  const ref = db.collection('pushSchedulerHealth').doc('dispatch');
+  const source = 'cloudflare';
+  const t = Date.parse('2026-12-05T17:00:00Z');
+  const counts = { attempted: 0, accepted: 0, rejected: 0, unknown: 0, expired: 0 };
+  const idle = offset => recordIdleMinuteDispatch(db, source, t + offset, t + offset + 10, counts);
+  const current = async () => (await ref.get()).data()?.[source];
+  try {
+    await ref.delete();
+    await Promise.all([idle(0), idle(0)]);
+    const first = await ref.get();
+    assert.equal(first.data()[source].outcome, 'no-pending');
+    for (let minute = 1; minute < 5; minute++) await idle(minute * 60_000);
+    assert.ok((await ref.get()).updateTime.isEqual(first.updateTime));
+    await idle(300_000);
+    assert.equal((await current()).startedAt, t + 300_000);
+
+    const finish = await beginSchedulerRun(db, source, 'dispatch', t + 360_000);
+    await idle(350_000);
+    await idle(720_000);
+    assert.equal((await current()).finishedAt, undefined);
+    assert.equal(await readSchedulerStatus(db, t + 720_000), 'degraded');
+    await finish(t + 361_000, 'error', counts);
+    await idle(420_000);
+    assert.equal((await current()).outcome, 'error');
+    await idle(660_000);
+    assert.equal((await current()).outcome, 'no-pending');
+    assert.equal(await readSchedulerStatus(db, t + 660_000), 'recent');
   } finally {
     await deleteApp(app);
   }
