@@ -86,6 +86,7 @@ export const exportUserData = async (
   userId: string,
   verification: ExportVerification,
   signal: AbortSignal,
+  onVerified?: () => void,
 ): Promise<UserDataExport> => {
   const currentUser = auth.currentUser;
   const assertSameSession = () => {
@@ -114,6 +115,7 @@ export const exportUserData = async (
   assertSameSession();
   const token = await currentUser.getIdToken(true);
   assertSameSession();
+  onVerified?.();
   const response = await fetch(apiUrl('/api/user-data-export'), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
