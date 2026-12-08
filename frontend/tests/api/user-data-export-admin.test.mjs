@@ -89,6 +89,10 @@ const makeServices = ({ authTime = NOW_SECONDS, omitAuthTime = false } = {}) => 
     },
     secretPrompt: 'must never export',
   });
+  firestore.documents.set('dailyPushReminders/owner', {
+    time: '12:23', timeZone: 'America/Bogota', devices: { synthetic: { endpoint: 'never export' } },
+  });
+  firestore.documents.set('dailyPushReminders/someone-else', { time: '17:10', timeZone: 'America/Bogota' });
   firestore.documents.set('moodLogs/mood-1', { userId: 'owner', mood: 8 });
   firestore.documents.set('moodLogs/mood-1/attachments/file-1', { label: 'nested record' });
   firestore.documents.set('chatSessions/legacy-1', { uid: 'owner', title: 'old chat' });
@@ -175,6 +179,9 @@ test('streams only the verified account, including legacy and nested Firestore r
   assert.ok(paths.includes('chatSessions/legacy-1'));
   assert.ok(paths.includes('chatSessions/legacy-1/messages/message-1'));
   assert.ok(!paths.includes('chatSessions/other-user'));
+  assert.ok(!paths.includes('dailyPushReminders/someone-else'));
+  const reminder = documents.find(({ path }) => path === 'dailyPushReminders/owner');
+  assert.deepEqual(reminder.data, { time: '12:23', timeZone: 'America/Bogota' });
 
   const usage = documents.find(({ path }) => path === 'aiUsage/owner');
   assert.equal(usage.data.requestsToday, 3);
