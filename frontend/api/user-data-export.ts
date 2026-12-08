@@ -77,12 +77,13 @@ const getExportStream = (
   const encoder = new TextEncoder();
   return new ReadableStream<Uint8Array>({
     start(controller) {
+      let documentCount = 0;
       const send = (record: ExportStreamRecord) => {
         controller.enqueue(encoder.encode(`${JSON.stringify(record)}\n`));
+        if (record.type === 'document') documentCount += 1;
       };
 
       void (async () => {
-        let documentCount = 0;
         try {
           send({
             type: 'metadata',
@@ -114,10 +115,8 @@ const getExportStream = (
               path: profileRef.path,
               data: serializeFirestoreValue({ id: profile.id, ...profile.data() }),
             });
-            documentCount += 1;
             for await (const document of walkSubcollections(profileRef)) {
               send(document);
-              documentCount += 1;
             }
           }
 
@@ -127,16 +126,13 @@ const getExportStream = (
               path: settingsRef.path,
               data: serializeFirestoreValue({ id: settings.id, ...settings.data() }),
             });
-            documentCount += 1;
             for await (const document of walkSubcollections(settingsRef)) {
               send(document);
-              documentCount += 1;
             }
           }
 
           if (aiUsage.exists) {
             send({ type: 'document', path: aiUsageRef.path, data: serializeAiUsageForExport(aiUsage.data()) });
-            documentCount += 1;
           }
 
           for (const collectionName of USER_DATA_COLLECTIONS) {
@@ -146,10 +142,8 @@ const getExportStream = (
                 path: snapshot.ref.path,
                 data: serializeFirestoreValue({ id: snapshot.id, ...snapshot.data() }),
               });
-              documentCount += 1;
               for await (const document of walkSubcollections(snapshot.ref)) {
                 send(document);
-                documentCount += 1;
               }
             }
           }
