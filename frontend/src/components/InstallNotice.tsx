@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 interface InstallEvent extends Event {
@@ -8,6 +8,7 @@ interface InstallEvent extends Event {
 }
 
 const dismissalKey = 'mood-log-install-dismissed';
+const instagramDismissalKey = 'mood-log-instagram-handoff-dismissed';
 const reminderInterval = 7 * 24 * 60 * 60 * 1000;
 const embeddedEntryPaths = ['/', '/login', '/register', '/instalar'];
 const noticeClasses = 'install-notice fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl border border-[var(--mood-border)] bg-[var(--mood-surface)] p-4 text-[var(--mood-text)] shadow-xl';
@@ -25,7 +26,10 @@ export default function InstallNotice() {
   const [installed, setInstalled] = useState(isStandalone);
   const [showSteps, setShowSteps] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [dismissedEmbeddedPath, setDismissedEmbeddedPath] = useState<string | null>(null);
+  const [dismissedEmbedded, setDismissedEmbedded] = useState(() => {
+    try { return sessionStorage.getItem(instagramDismissalKey) === '1'; }
+    catch { return false; }
+  });
   const instagram = /\bInstagram\b/i.test(navigator.userAgent);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -75,9 +79,13 @@ export default function InstallNotice() {
   };
 
   if (instagram && (ios || android) && !installed && !Capacitor.isNativePlatform()) {
-    if (!embeddedEntryPaths.includes(pathname) || dismissedEmbeddedPath === pathname) return null;
+    if (!embeddedEntryPaths.includes(pathname) || dismissedEmbedded) return null;
     return (
-      <InstagramBrowserNotice key={pathname} ios={ios} onDismiss={() => setDismissedEmbeddedPath(pathname)}
+      <InstagramBrowserNotice key={pathname} ios={ios} onDismiss={() => {
+        setDismissedEmbedded(true);
+        try { sessionStorage.setItem(instagramDismissalKey, '1'); }
+        catch { /* Dismiss for this visit when storage is unavailable. */ }
+      }}
         publicUrl={new URL(pathname, window.location.origin).href} />
     );
   }
@@ -115,6 +123,13 @@ function InstagramBrowserNotice({ publicUrl, ios, onDismiss }: {
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const browser = ios ? 'Safari' : 'Chrome';
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
 
   async function copyLink() {
     try {
@@ -126,18 +141,23 @@ function InstagramBrowserNotice({ publicUrl, ios, onDismiss }: {
   }
 
   return (
-    <aside aria-label='Abrir Mood Log fuera de Instagram' className={noticeClasses}>
-      <p className='font-semibold'>Abre Mood Log en {browser}</p>
-      <p className='mt-1 text-sm text-[var(--mood-text-muted)]'>
-        El navegador de Instagram puede impedir el acceso con Google o la instalación.
-        Abre el menú de Instagram y busca «Abrir en el navegador». Si no aparece,
-        copia este enlace y pégalo en {browser}. Entra con la misma cuenta que usarás en la app.
+    <dialog ref={dialogRef} aria-labelledby='instagram-handoff-heading'
+      aria-describedby='instagram-handoff-summary'
+      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
+      className='m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--mood-border)] bg-[var(--mood-surface)] p-5 text-[var(--mood-text)] shadow-xl backdrop:bg-slate-950/50 sm:p-6'>
+      <p className='text-sm font-medium text-[var(--mood-text-muted)]'>Abriste Mood Log desde Instagram</p>
+      <h2 id='instagram-handoff-heading' className='mt-1 text-xl font-semibold'>Para una mejor experiencia, abre Mood Log en {browser}</h2>
+      <p id='instagram-handoff-summary' className='mt-2 text-sm text-[var(--mood-text-muted)]'>
+        El navegador de Instagram puede impedir el inicio de sesión con Google o la instalación en tu pantalla de inicio.
       </p>
-      <div className='mt-3 flex flex-wrap gap-2'>
-        <button type='button' className='btn-primary text-sm' onClick={() => void copyLink()}>Copiar enlace</button>
-        <button type='button' className={secondaryButton} onClick={onDismiss}>Cerrar aviso</button>
+      <p className='mt-3 text-sm'>
+        Toca el menú de Instagram (⋯) y elige «Abrir en el navegador». Si no ves esa opción, copia el enlace y pégalo en {browser}.
+      </p>
+      <div className='mt-4 flex flex-wrap gap-2'>
+        <button type='button' autoFocus className='btn-primary min-h-11 text-sm' onClick={() => void copyLink()}>Copiar enlace</button>
+        <button type='button' className={secondaryButton} onClick={onDismiss}>Seguir aquí</button>
       </div>
-      <p className='mt-2 text-sm text-[var(--mood-text-muted)]' role='status'>
+      <p className={status === 'idle' ? 'sr-only' : 'mt-3 text-sm text-[var(--mood-text-muted)]'} role='status'>
         {status === 'copied' ? `Enlace copiado. Pégalo en ${browser}.`
           : status === 'manual' ? `Mantén presionado el enlace de abajo, cópialo y pégalo en ${browser}.` : ''}
       </p>
@@ -146,6 +166,6 @@ function InstagramBrowserNotice({ publicUrl, ios, onDismiss }: {
           onFocus={(event) => event.currentTarget.select()}
           className='mt-2 min-h-11 w-full rounded-lg border border-[var(--mood-border)] bg-[var(--mood-surface)] px-3 text-base' />
       )}
-    </aside>
+    </dialog>
   );
 }
