@@ -10,7 +10,7 @@ import { empatheticCompanionAgent } from '../services/specializedAgents';
 import { AI_CONSENT_VERSION } from '../utils/legalVersions';
 import { GROQ_RETENTION_DISCLOSURE } from '../utils/aiProviderDisclosure';
 import { MiaPersonalization } from './MiaPersonalization';
-import { getMiaGreeting } from '../utils/miaContext';
+import { getMiaGreeting, getMiaLocalNameReply } from '../utils/miaContext';
 import { auth } from '../services/firebase';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
@@ -115,8 +115,18 @@ const ScopedChat: React.FC = () => {
       timestamp: new Date(),
     };
 
-    setMessages((previous) => [...previous, userMsg]);
+    const localNameReply = getMiaLocalNameReply(userMessage, user?.displayName, user?.email ?? undefined);
     setMessage('');
+    if (localNameReply !== null) {
+      setMessages((previous) => [...previous, userMsg, {
+        id: `mia_${Date.now()}`,
+        message: localNameReply,
+        sender: 'ai',
+        timestamp: new Date(),
+      }]);
+      return;
+    }
+    setMessages((previous) => [...previous, userMsg]);
     setIsLoading(true);
 
     try {
@@ -276,7 +286,7 @@ const ScopedChat: React.FC = () => {
                             : 'rounded-bl-md border border-gray-200 bg-white text-gray-800 shadow-sm'
                       }`}
                     >
-                      <p className='whitespace-pre-wrap break-words text-sm leading-relaxed'>{chatMessage.id === 'welcome' ? getMiaGreeting(user?.displayName) : chatMessage.message}</p>
+                      <p className='whitespace-pre-wrap break-words text-sm leading-relaxed'>{chatMessage.id === 'welcome' ? getMiaGreeting(user?.displayName, user?.email ?? undefined) : chatMessage.message}</p>
                       <time
                         className={`mt-1.5 block text-right text-[10px] ${
                           chatMessage.sender === 'user' ? 'text-[var(--mood-action-text)]' : 'text-[var(--mood-text-muted)]'
