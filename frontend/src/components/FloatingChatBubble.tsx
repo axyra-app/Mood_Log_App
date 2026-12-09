@@ -47,16 +47,51 @@ const ScopedChat: React.FC = () => {
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [legalAcceptanceCurrent, setLegalAcceptanceCurrent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState<{ top: number; height: number; compact: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesPaneRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
-  }, [messages, isLoading]);
+    const pane = messagesPaneRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [messages, isLoading, showPersonalization]);
+
+  useEffect(() => {
+    const pane = messagesPaneRef.current;
+    if (mobileViewport?.compact && pane && document.activeElement === inputRef.current) {
+      pane.scrollTop = pane.scrollHeight;
+    }
+  }, [mobileViewport?.compact, mobileViewport?.height]);
 
   useEffect(() => {
     if (isOpen && !isMinimized && window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
+  }, [isOpen, isMinimized]);
+
+  useEffect(() => {
+    if (!isOpen || isMinimized) return;
+    const media = window.matchMedia('(max-width: 639px)');
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      if (!media.matches || !viewport) {
+        setMobileViewport(null);
+        return;
+      }
+      const height = viewport.height;
+      setMobileViewport({ top: Math.max(0, viewport.offsetTop), height,
+        compact: height < 500 || window.innerHeight - height > 120 });
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', syncViewport);
+    viewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    media.addEventListener('change', syncViewport);
+    return () => {
+      viewport?.removeEventListener('resize', syncViewport);
+      viewport?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      media.removeEventListener('change', syncViewport);
+    };
   }, [isOpen, isMinimized]);
 
   useEffect(() => {
@@ -162,9 +197,13 @@ const ScopedChat: React.FC = () => {
   if (!AI_FEATURES_ENABLED || !adultEligible || !legalAcceptanceCurrent) return null;
 
   const isMobileSheetOpen = isOpen && !isMinimized;
+  const compact = isMobileSheetOpen && mobileViewport?.compact === true;
 
   return (
     <div
+      style={isMobileSheetOpen && mobileViewport ? {
+        top: mobileViewport.top, bottom: 'auto', height: mobileViewport.height,
+      } : undefined}
       className={
         isMobileSheetOpen
           ? 'fixed inset-0 z-50 flex items-end bg-gray-950/35 sm:inset-auto sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:right-6 sm:block sm:bg-transparent'
@@ -198,14 +237,14 @@ const ScopedChat: React.FC = () => {
             className={`relative z-10 flex w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden border shadow-2xl shadow-gray-950/20 ${
               isMinimized
                 ? 'h-auto rounded-3xl'
-                : 'h-[min(78dvh,680px)] w-full max-w-none rounded-t-3xl rounded-b-none sm:h-[min(640px,calc(100dvh-6rem))] sm:w-[calc(100vw-2rem)] sm:max-w-[390px] sm:rounded-3xl'
+                : `${compact ? 'h-full rounded-none' : 'h-[min(78dvh,680px)] max-h-full rounded-t-3xl rounded-b-none'} w-full max-w-none sm:h-[min(640px,calc(100dvh-6rem))] sm:w-[calc(100vw-2rem)] sm:max-w-[390px] sm:rounded-3xl`
             } ${
               isDarkMode ? 'border-gray-700 bg-gray-900 text-gray-100' : 'border-gray-200 bg-white text-gray-900'
             }`}
           >
-          <header className='mia-header flex items-center justify-between px-3 py-2'>
+          <header className={`mia-header flex shrink-0 items-center justify-between px-3 ${compact ? 'py-0' : 'py-2'}`}>
             <div className='flex min-w-0 items-center gap-3'>
-              <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--mood-surface-muted)] ring-1 ring-white/25'>
+              <div className={`h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--mood-surface-muted)] ring-1 ring-white/25 ${compact ? 'hidden' : 'flex'}`}>
                 <Heart className='h-5 w-5' aria-hidden='true' />
               </div>
               <div className='min-w-0'>
@@ -215,7 +254,7 @@ const ScopedChat: React.FC = () => {
                     IA
                   </span>
                 </div>
-                <p className='mt-0.5 truncate text-xs text-[var(--mood-text-muted)]'>Un espacio para tu bienestar emocional</p>
+                {!compact && <p className='mt-0.5 truncate text-xs text-[var(--mood-text-muted)]'>Un espacio para tu bienestar emocional</p>}
               </div>
             </div>
             <div className='ml-2 flex shrink-0 items-center gap-1'>
@@ -244,7 +283,7 @@ const ScopedChat: React.FC = () => {
           {!isMinimized && (
             <>
               <div
-                className={`flex items-start gap-2 border-b px-4 py-2 text-[11px] leading-relaxed ${
+                className={`flex shrink-0 items-start gap-2 border-b px-4 ${compact ? 'py-1' : 'py-2'} text-[11px] leading-relaxed ${
                   isDarkMode
                     ? 'border-gray-800 bg-gray-950/60 text-gray-400'
                     : 'border-[var(--editorial-control)] bg-[var(--editorial-panel)] text-gray-600'
@@ -252,7 +291,8 @@ const ScopedChat: React.FC = () => {
               >
                 <Sparkles className='mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--book-accent)]' aria-hidden='true' />
                 <div>
-                  <p>MIA es una IA para autorreflexión, no atención clínica. Mood Log no guarda el historial de esta conversación.</p>
+                  <p>{compact ? 'Para autorreflexión, no atención clínica. No guardamos el historial.'
+                    : 'MIA es una IA para autorreflexión, no atención clínica. Mood Log no guarda el historial de esta conversación.'}</p>
                   <button type='button' onClick={() => setShowPersonalization(!showPersonalization)}
                     aria-expanded={showPersonalization} className='min-h-8 underline underline-offset-2'>
                     {showPersonalization ? 'Cerrar personalización' : 'Personalizar MIA'}
@@ -261,11 +301,13 @@ const ScopedChat: React.FC = () => {
                 </div>
               </div>
 
-              {showPersonalization && user && <MiaPersonalization key={user.uid} uid={user.uid} chatEnabled={aiDataConsent} disabled={isLoading} />}
-
+              {showPersonalization && user
+                ? <MiaPersonalization key={user.uid} uid={user.uid} chatEnabled={aiDataConsent} disabled={isLoading} />
+                : <>
               <div
+                ref={messagesPaneRef}
                 aria-live='polite'
-                className={`flex-1 space-y-4 overflow-y-auto px-4 py-5 ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50/70'}`}
+                className={`min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 ${compact ? 'py-2' : 'py-5'} ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50/70'}`}
               >
                 {messages.map((chatMessage) => (
                   <div
@@ -334,22 +376,21 @@ const ScopedChat: React.FC = () => {
                     </div>
                   </div>
                 )}
-                <div ref={messagesEndRef} />
               </div>
 
               <form
                 onSubmit={(event) => void handleSendMessage(event)}
-                className={`border-t px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 ${isDarkMode ? 'border-gray-800 bg-gray-900' : 'border-gray-200 bg-white'}`}
+                className={`shrink-0 border-t px-3 ${compact ? 'py-2' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3'} ${isDarkMode ? 'border-gray-800 bg-gray-900' : 'border-gray-200 bg-white'}`}
               >
                 {aiDataConsent ? (
-                  <div className='mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300'>
-                    <span role='status'>Envío a Groq autorizado en este dispositivo</span>
+                  <div className={`flex flex-wrap items-center justify-between gap-x-2 text-xs text-gray-600 dark:text-gray-300 ${compact ? 'mb-1' : 'mb-3'}`}>
+                    <span role='status'>{compact ? 'Envío a Groq autorizado' : 'Envío a Groq autorizado en este dispositivo'}</span>
                     <button type='button' className='min-h-8 underline underline-offset-2' onClick={() => { setAiDataConsent(false); setUseMemory(false); setUseMood(false); }}>
                       Retirar permiso
                     </button>
                   </div>
                 ) : (
-                  <label className={`mb-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                  <label className={`mb-2 flex max-h-[min(17dvh,6rem)] cursor-pointer items-start gap-2 overflow-y-auto overscroll-contain text-xs leading-relaxed sm:max-h-none ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                   <input
                     type='checkbox'
                     checked={aiDataConsent}
@@ -371,23 +412,22 @@ const ScopedChat: React.FC = () => {
                     placeholder='Cuéntale a MIA cómo te sientes...'
                     aria-label='Mensaje para MIA'
                     maxLength={4000}
-                    className={`max-h-24 min-h-10 flex-1 resize-y bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-gray-400 ${
-                      isDarkMode ? 'text-white' : 'text-gray-900'
-                    }`}
+                    className='max-h-24 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-base text-[var(--mood-text)] outline-none placeholder:text-[var(--mood-text-muted)] sm:text-sm'
                   />
                   <button
                     type='submit'
                     disabled={!message.trim() || isLoading || !aiDataConsent}
                     aria-label='Enviar mensaje a MIA'
-                    className='mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mood-action)] text-white transition hover:bg-[var(--mood-action)] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-500'
+                    className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--mood-action)] text-white transition hover:bg-[var(--mood-action)] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-500'
                   >
                     <Send className='h-4 w-4' aria-hidden='true' />
                   </button>
                 </div>
-                <p className='mt-2 text-center text-[10px] text-[var(--mood-text-muted)]'>
+                {!compact && <p className='mt-2 text-center text-[10px] text-[var(--mood-text-muted)]'>
                   MIA acompaña tu reflexión; no reemplaza ayuda profesional ni servicios de emergencia.
-                </p>
+                </p>}
               </form>
+              </>}
             </>
           )}
           </section>

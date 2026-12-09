@@ -41,13 +41,13 @@ export function MiaPersonalization({ uid, chatEnabled, disabled }: { uid: string
   }
 
   return (
-    <section aria-label="Personalizar MIA" className="max-h-[42dvh] space-y-3 overflow-y-auto border-b border-[var(--editorial-control)] bg-[var(--mood-surface-muted)] px-4 py-3 text-xs text-[var(--mood-text)]">
+    <section aria-label="Personalizar MIA" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain border-b border-[var(--editorial-control)] bg-[var(--mood-surface-muted)] px-4 py-3 text-xs text-[var(--mood-text)]">
       <div>
         <h3 className="font-semibold">Lo que quiero que MIA recuerde</h3>
         <p className="mt-1 leading-relaxed">Escribe qué te ayuda o cómo prefieres que te acompañe. Solo se guarda lo que pongas aquí; evita datos que no quieras compartir.</p>
         <label className="sr-only" htmlFor="mia-memory">Mi recuerdo para MIA</label>
         <textarea id="mia-memory" rows={2} maxLength={MIA_MEMORY_LIMIT}
-          className="mt-2 w-full rounded-lg border border-[var(--editorial-control)] bg-[var(--mood-surface)] p-2"
+          className="mt-2 w-full rounded-lg border border-[var(--editorial-control)] bg-[var(--mood-surface)] p-2 text-base sm:text-sm"
           placeholder="Ej.: Me ayuda salir a caminar. Prefiero una pregunta a la vez."
           disabled={saved === null || saving || disabled} value={draft ?? saved ?? ''}
           onChange={(event) => setDraft(event.target.value)} />
