@@ -1,7 +1,27 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
+
+export const moodPalettes = [
+  { id: 'pino', label: 'Verde pino', swatch: '#164e41' },
+  { id: 'tinta', label: 'Azul tinta', swatch: '#24518a' },
+  { id: 'arcilla', label: 'Terracota', swatch: '#893e29' },
+  { id: 'malva', label: 'Malva', swatch: '#71436f' },
+] as const;
+type MoodPalette = typeof moodPalettes[number]['id'];
+const defaultPalette: MoodPalette = 'pino';
+
+const readPalette = (key: string | null): MoodPalette => {
+  if (!key) return defaultPalette;
+  try {
+    const value = localStorage.getItem(key);
+    return moodPalettes.find(palette => palette.id === value)?.id ?? defaultPalette;
+  } catch { return defaultPalette; }
+};
 
 interface ThemeContextType {
   isDarkMode: boolean;
+  palette: MoodPalette;
+  setPalette: (palette: MoodPalette) => void;
   toggleDarkMode: () => void;
   setDarkMode: (isDark: boolean) => void;
 }
@@ -31,6 +51,34 @@ const applyTheme = (isDark: boolean): void => {
 
 export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const [isDarkMode, setIsDarkMode] = useState(getInitialTheme);
+  const { user } = useAuth();
+  const paletteKey = user ? `mood-log:palette:v1:${user.uid}` : null;
+  const [palettePreference, setPalettePreference] = useState(() => ({ key: paletteKey, value: readPalette(paletteKey) }));
+  const palette = palettePreference.key === paletteKey ? palettePreference.value : readPalette(paletteKey);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.moodPalette = palette;
+    return () => { delete document.documentElement.dataset.moodPalette; };
+  }, [palette]);
+
+  useEffect(() => {
+    setPalettePreference(current => current.key === paletteKey ? current : { key: paletteKey, value: readPalette(paletteKey) });
+    if (!paletteKey) return;
+    const syncPalette = (event: StorageEvent) => {
+      if (event.key === paletteKey || event.key === null) {
+        setPalettePreference({ key: paletteKey, value: readPalette(paletteKey) });
+      }
+    };
+    window.addEventListener('storage', syncPalette);
+    return () => window.removeEventListener('storage', syncPalette);
+  }, [paletteKey]);
+
+  const setPalette = useCallback((value: MoodPalette) => {
+    if (!paletteKey) return;
+    try { localStorage.setItem(paletteKey, value); } catch { /* Keep the choice for this session. */ }
+    setPalettePreference({ key: paletteKey, value });
+  }, [paletteKey]);
+
 
   useLayoutEffect(() => {
     applyTheme(isDarkMode);
@@ -72,7 +120,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ isDarkMode, toggleDarkMode, setDarkMode }}>
+    <ThemeContext.Provider value={{ isDarkMode, toggleDarkMode, setDarkMode, palette, setPalette }}>
       {children}
     </ThemeContext.Provider>
   );

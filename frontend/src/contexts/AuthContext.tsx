@@ -26,6 +26,7 @@ interface User {
   displayName: string | null;
   role: 'user';
   createdAt?: any;
+  authCreatedAt?: string;
   updatedAt?: any;
   firstName?: string;
   lastName?: string;
@@ -132,6 +133,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               }
               const userDataWithAuth: User = {
                 uid: firebaseUser.uid,
+                authCreatedAt: firebaseUser.metadata.creationTime,
                 email: firebaseUser.email,
                 displayName: userData.displayName || firebaseUser.displayName || null,
                 role: 'user',
@@ -165,6 +167,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               // Crear el estado de la cuenta para la sesión actual
               const userDataWithAuth: User = {
                 uid: firebaseUser.uid,
+                authCreatedAt: firebaseUser.metadata.creationTime,
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || null,
                 role: 'user',
@@ -179,6 +182,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             // En caso de error, usar datos básicos de Firebase Auth
             const userData: User = {
               uid: firebaseUser.uid,
+              authCreatedAt: firebaseUser.metadata.creationTime,
               email: firebaseUser.email,
               displayName: firebaseUser.displayName,
               role: 'user',

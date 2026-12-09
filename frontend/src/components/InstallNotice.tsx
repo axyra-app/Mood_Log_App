@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>;
@@ -9,7 +9,7 @@ interface InstallEvent extends Event {
 
 const dismissalKey = 'mood-log-install-dismissed';
 const reminderInterval = 7 * 24 * 60 * 60 * 1000;
-const embeddedEntryPaths = ['/', '/login', '/register'];
+const embeddedEntryPaths = ['/', '/login', '/register', '/instalar'];
 const noticeClasses = 'install-notice fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl border border-[var(--mood-border)] bg-[var(--mood-surface)] p-4 text-[var(--mood-text)] shadow-xl';
 const secondaryButton = 'min-h-11 rounded-xl px-4 text-sm font-medium';
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches
@@ -92,10 +92,11 @@ export default function InstallNotice() {
         {showSteps
           ? ios
             ? 'Abre Mood Log en Safari. Toca Compartir → Agregar a pantalla de inicio → Agregar. Activa «Abrir como app web» si aparece.'
-            : 'Abre Mood Log en Chrome. Toca el menú ⋮ → Instalar o Agregar a pantalla de inicio.'
+            : 'Abre Mood Log en Chrome. Toca el menú ⋮ → Agregar a pantalla de inicio y confirma.'
           : 'Abre la app desde su ícono y registra cómo te sientes en unos toques.'}
       </p>
       <div className='mt-3 flex flex-wrap gap-2'>
+        {showSteps && <Link className='btn-primary inline-flex min-h-11 items-center text-sm' to='/instalar'>Ver pasos con íconos</Link>}
         {!showSteps && <button type='button' disabled={busy} onClick={() => void install()} className='btn-primary text-sm'>
           {prompt || busy ? 'Instalar Mood Log' : 'Ver cómo agregarla'}
         </button>}

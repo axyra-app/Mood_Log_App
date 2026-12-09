@@ -7,7 +7,7 @@ import DailyReminderSettings from '../components/DailyReminderSettings';
 import { revokeAiPermissions } from '../hooks/useAiPermission';
 import Header from '../components/Header';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { moodPalettes, useTheme } from '../contexts/ThemeContext';
 import { auth, db } from '../services/firebase';
 import { setAnalyticsConsent } from '../services/analytics';
 import { ANALYTICS_CONSENT_VERSION } from '../utils/legalVersions';
@@ -33,7 +33,7 @@ const accountDeletionEnabled = canUseAccountDeletion(
 
 const Settings: React.FC = () => {
   const { user, logout } = useAuth();
-  const { isDarkMode, setDarkMode } = useTheme();
+  const { isDarkMode, setDarkMode, palette, setPalette } = useTheme();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const [isLoaded, setIsLoaded] = useState(false);
@@ -274,16 +274,35 @@ const Settings: React.FC = () => {
                 aria-label='Activar modo oscuro'
                 onClick={() => setDarkMode(!isDarkMode)}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--editorial-control)] focus:ring-offset-2 ${
-                  isDarkMode ? 'bg-[var(--mood-action)]' : 'bg-gray-300'
+                  isDarkMode ? 'bg-[var(--mood-action)]' : 'bg-[var(--editorial-control)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                    isDarkMode ? 'translate-x-5' : 'translate-x-0.5'
+                  className={`inline-block h-5 w-5 transform rounded-full transition-transform ${
+                    isDarkMode ? 'translate-x-5 bg-[var(--mood-action-text)]' : 'translate-x-0.5 bg-[var(--mood-surface)]'
                   }`}
                 />
               </button>
             </div>
+            <fieldset className='diary-palette-fields' aria-describedby='diary-palette-help'>
+              <legend>Colores de mi diario</legend>
+              <p id='diary-palette-help'>El color se aplica al instante en este dispositivo. Puedes cambiarlo cuando quieras.</p>
+              <div className='diary-palette-options'>
+                {moodPalettes.map(({ id, label, swatch }) => (
+                  <label className='diary-palette-option' key={id}>
+                    <input
+                      type='radio'
+                      name='diary-palette'
+                      value={id}
+                      checked={palette === id}
+                      onChange={() => setPalette(id)}
+                    />
+                    <span className='diary-palette-swatch' style={{ backgroundColor: swatch }} aria-hidden='true' />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
 
           {/* Analítica opcional */}
