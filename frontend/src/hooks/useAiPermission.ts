@@ -4,6 +4,8 @@ import { AI_CONSENT_VERSION } from '../utils/legalVersions';
 
 export const aiPermissionScopes = {
   chat: 'Chat con MIA',
+  miaMemory: 'Recuerdos en MIA',
+  miaMood: 'Registros de ánimo en MIA',
   journal: 'Análisis de entradas del diario',
   mood: 'Análisis de un registro de ánimo',
   statistics: 'Análisis de estadísticas',

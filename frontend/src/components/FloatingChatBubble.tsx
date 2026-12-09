@@ -9,6 +9,9 @@ import { AI_FEATURES_ENABLED } from '../services/aiApi';
 import { empatheticCompanionAgent } from '../services/specializedAgents';
 import { AI_CONSENT_VERSION } from '../utils/legalVersions';
 import { GROQ_RETENTION_DISCLOSURE } from '../utils/aiProviderDisclosure';
+import { MiaPersonalization } from './MiaPersonalization';
+import { getMiaGreeting } from '../utils/miaContext';
+import { auth } from '../services/firebase';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 interface ChatMessage {
@@ -20,7 +23,7 @@ interface ChatMessage {
 
 const welcomeMessage: ChatMessage = {
   id: 'welcome',
-  message: 'Hola, soy MIA. Este es un espacio para hablar de cómo te sientes, sin juicios. ¿Cómo va tu ánimo hoy?',
+  message: getMiaGreeting(null),
   sender: 'ai',
   timestamp: new Date(),
 };
@@ -31,7 +34,7 @@ const suggestedMessages = [
   'Necesito calmar mi mente',
 ];
 
-const FloatingChatBubble: React.FC = () => {
+const ScopedChat: React.FC = () => {
   const { user } = useAuth();
   const adultEligible = hasCurrentAdultEligibility(user);
   const { isDarkMode } = useTheme();
@@ -39,6 +42,9 @@ const FloatingChatBubble: React.FC = () => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState('');
   const [aiDataConsent, setAiDataConsent] = useAiPermission('chat');
+  const [useMemory, setUseMemory] = useAiPermission('miaMemory');
+  const [useMood, setUseMood] = useAiPermission('miaMood');
+  const [showPersonalization, setShowPersonalization] = useState(false);
   const [legalAcceptanceCurrent, setLegalAcceptanceCurrent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
@@ -72,6 +78,8 @@ const FloatingChatBubble: React.FC = () => {
   useEffect(() => {
     setMessage('');
     setMessages([welcomeMessage]);
+    setShowPersonalization(false);
+    setIsLoading(false);
     setIsOpen(false);
     setIsMinimized(false);
   }, [user?.uid]);
@@ -93,7 +101,8 @@ const FloatingChatBubble: React.FC = () => {
   const handleSendMessage = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     const userMessage = message.trim();
-    if (!userMessage || isLoading) return;
+    const uid = user?.uid;
+    if (!uid || !userMessage || isLoading) return;
     if (!aiDataConsent) {
       toast.error('Confirma el envío de los mensajes a Groq antes de iniciar esta conversación.');
       return;
@@ -111,7 +120,8 @@ const FloatingChatBubble: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await empatheticCompanionAgent.chat(userMessage, AI_CONSENT_VERSION);
+      const response = await empatheticCompanionAgent.chat(userMessage, AI_CONSENT_VERSION, { useMemory, useMood });
+      if (auth.currentUser?.uid !== uid) return;
       setMessages((previous) => [
         ...previous,
         {
@@ -122,11 +132,13 @@ const FloatingChatBubble: React.FC = () => {
         },
       ]);
     } catch (error) {
+      if (auth.currentUser?.uid !== uid) return;
+      setMessages((previous) => previous.filter((entry) => entry.id !== userMsg.id));
       logSanitizedClientError('MIA chat request failed', error);
       setMessage(userMessage);
       toast.error(error instanceof Error ? error.message : 'MIA no pudo responder. Inténtalo de nuevo.');
     } finally {
-      setIsLoading(false);
+      if (auth.currentUser?.uid === uid) setIsLoading(false);
     }
   };
 
@@ -229,8 +241,17 @@ const FloatingChatBubble: React.FC = () => {
                 }`}
               >
                 <Sparkles className='mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--book-accent)]' aria-hidden='true' />
-                <p>MIA es una IA para autorreflexión, no atención clínica. Mood Log no guarda el historial de esta conversación.</p>
+                <div>
+                  <p>MIA es una IA para autorreflexión, no atención clínica. Mood Log no guarda el historial de esta conversación.</p>
+                  <button type='button' onClick={() => setShowPersonalization(!showPersonalization)}
+                    aria-expanded={showPersonalization} className='min-h-8 underline underline-offset-2'>
+                    {showPersonalization ? 'Cerrar personalización' : 'Personalizar MIA'}
+                  </button>
+                  {aiDataConsent && (useMemory || useMood) && <p>Contexto activo: {[useMemory && 'recuerdo', useMood && 'ánimo'].filter(Boolean).join(' y ')}.</p>}
+                </div>
               </div>
+
+              {showPersonalization && user && <MiaPersonalization key={user.uid} uid={user.uid} chatEnabled={aiDataConsent} disabled={isLoading} />}
 
               <div
                 aria-live='polite'
@@ -255,7 +276,7 @@ const FloatingChatBubble: React.FC = () => {
                             : 'rounded-bl-md border border-gray-200 bg-white text-gray-800 shadow-sm'
                       }`}
                     >
-                      <p className='whitespace-pre-wrap break-words text-sm leading-relaxed'>{chatMessage.message}</p>
+                      <p className='whitespace-pre-wrap break-words text-sm leading-relaxed'>{chatMessage.id === 'welcome' ? getMiaGreeting(user?.displayName) : chatMessage.message}</p>
                       <time
                         className={`mt-1.5 block text-right text-[10px] ${
                           chatMessage.sender === 'user' ? 'text-[var(--mood-action-text)]' : 'text-[var(--mood-text-muted)]'
@@ -313,7 +334,7 @@ const FloatingChatBubble: React.FC = () => {
                 {aiDataConsent ? (
                   <div className='mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300'>
                     <span role='status'>Envío a Groq autorizado en este dispositivo</span>
-                    <button type='button' className='min-h-8 underline underline-offset-2' onClick={() => setAiDataConsent(false)}>
+                    <button type='button' className='min-h-8 underline underline-offset-2' onClick={() => { setAiDataConsent(false); setUseMemory(false); setUseMood(false); }}>
                       Retirar permiso
                     </button>
                   </div>
@@ -366,4 +387,7 @@ const FloatingChatBubble: React.FC = () => {
   );
 };
 
-export default FloatingChatBubble;
+export default function FloatingChatBubble() {
+  const { user } = useAuth();
+  return user ? <ScopedChat key={user.uid} /> : null;
+}

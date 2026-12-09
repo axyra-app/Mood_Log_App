@@ -18,6 +18,9 @@ import {
   isCurrentSensitiveSelfReportConsent,
 } from './_lib/sensitiveDataConsent.ts';
 
+import { loadMiaProviderContext, miaContextInstruction, parseMiaContextSelection, type MiaProviderContext } from './_lib/miaContext.ts';
+import { MIA_CONTEXT_VERSION } from '../src/utils/miaContext.ts';
+
 const MAX_REQUEST_BYTES = 24_000;
 const MAX_DAILY_REQUESTS = 40;
 const MAX_REQUESTS_PER_MINUTE = 8;
@@ -56,6 +59,7 @@ interface AiRequest {
   content?: unknown;
   moodData?: unknown;
   consentVersion?: unknown;
+  miaContext?: unknown;
 }
 
 export { parseFirebaseAdminCredentials } from './_lib/firebaseAdmin.ts';
@@ -309,6 +313,7 @@ export const recordAiConsentEvent = async (
   uid: string,
   task: AiTask,
   firestore: Awaited<ReturnType<typeof getAdminServices>>['firestore'],
+  miaSelection?: { useMemory: boolean; useMood: boolean },
 ): Promise<AiConsentEventDecision> => {
   const deletionRequestRef = firestore.collection('accountDeletionRequests').doc(uid);
   const profileRef = firestore.collection('users').doc(uid);
@@ -334,7 +339,7 @@ export const recordAiConsentEvent = async (
       || !(legalAcceptance?.acceptedAt instanceof Timestamp)
     ) return { status: 'consent-unavailable' };
 
-    if (task === 'journal-analysis' || task === 'mood-analysis') {
+    if (task === 'journal-analysis' || task === 'mood-analysis' || miaSelection?.useMood) {
       const sensitiveConsent = profileData?.sensitiveSelfReportConsent;
       if (typeof sensitiveConsent?.eventId !== 'string') return { status: 'consent-unavailable' };
       const sensitiveConsentEvent = await transaction.get(
@@ -350,6 +355,11 @@ export const recordAiConsentEvent = async (
       userId: uid,
       task,
       consentVersion: AI_CONSENT_VERSION,
+      ...(miaSelection && (miaSelection.useMemory || miaSelection.useMood) ? {
+        miaContextVersion: MIA_CONTEXT_VERSION,
+        miaMemoryRequested: miaSelection.useMemory,
+        miaMoodRequested: miaSelection.useMood,
+      } : {}),
       agreedAt: FieldValue.serverTimestamp(),
     });
     transaction.create(activeRequestRef, {
@@ -595,6 +605,7 @@ const requestGroq = async (
   task: AiTask,
   body: AiRequest,
   modelId: string,
+  miaContext: MiaProviderContext = {},
 ): Promise<AiProviderResponse | null> => {
   const moodRequest = task === 'mood-analysis' ? prepareMoodInsightRequest(body) : null;
   if (task === 'mood-analysis' && !moodRequest) return null;
@@ -618,7 +629,12 @@ const requestGroq = async (
     const chatRequest = getChatRequest(body);
     if (!chatRequest) return null;
     systemPrompt = chatRequest.prompt;
-    userContent = chatRequest.message;
+    if (Object.keys(miaContext).length) {
+      systemPrompt += `\n${miaContextInstruction}`;
+      userContent = JSON.stringify({ mensaje: chatRequest.message, contexto: miaContext });
+    } else {
+      userContent = chatRequest.message;
+    }
   } else if (task === 'journal-analysis') {
     const content = getJournalContent(body);
     if (!content) return null;
@@ -772,6 +788,12 @@ const handleAiRequest = async (req: Request): Promise<Response> => {
     if (!isValidTaskRequest(task, body)) {
       return sendError(400, 'Los datos enviados no son válidos o superan el límite permitido.');
     }
+    const miaSelection = task === 'chat'
+      ? parseMiaContextSelection(body.assistantId, body.miaContext)
+      : body.miaContext === undefined ? undefined : null;
+    if (miaSelection === null) {
+      return sendError(400, 'La autorización de personalización de MIA no es válida.');
+    }
     const modelId = getConfiguredGroqModel(process.env.GROQ_MODEL_ID);
     if (!modelId) {
       console.error('AI model configuration failed: unsupported model');
@@ -789,7 +811,7 @@ const handleAiRequest = async (req: Request): Promise<Response> => {
     const globalRequestLimits = globalLimitResult.status === 'configured'
       ? globalLimitResult.config
       : undefined;
-    if (task === 'journal-analysis' || task === 'mood-analysis') {
+    if (task === 'journal-analysis' || task === 'mood-analysis' || miaSelection?.useMood) {
       try {
         if (!await hasCurrentSensitiveSelfReportConsent(services.firestore, uid)) {
           return sendError(403, 'Autoriza por separado el tratamiento de registros de ánimo y diario antes de analizarlos.');
@@ -840,7 +862,7 @@ const handleAiRequest = async (req: Request): Promise<Response> => {
 
     let consentEventDecision: AiConsentEventDecision;
     try {
-      consentEventDecision = await recordAiConsentEvent(uid, task, services.firestore);
+      consentEventDecision = await recordAiConsentEvent(uid, task, services.firestore, miaSelection);
     } catch (error) {
       console.error('AI consent audit write failed:', getSafeErrorCode(error));
       return sendError(503, 'No se pudo registrar la confirmación de privacidad. No se enviaron datos a la IA.');
@@ -867,7 +889,19 @@ const handleAiRequest = async (req: Request): Promise<Response> => {
       }
 
       try {
-        const providerResponse = await requestGroq(task, body, modelId);
+        let miaContext: MiaProviderContext = {};
+        if (miaSelection && (miaSelection.useMemory || miaSelection.useMood)) {
+          try {
+            miaContext = await loadMiaProviderContext(services.firestore, uid, miaSelection);
+            if (miaSelection.useMood && !await hasCurrentSensitiveSelfReportConsent(services.firestore, uid)) {
+              return sendError(403, 'Retiraste la autorización para usar tus registros de ánimo. No se enviaron datos a Groq.');
+            }
+          } catch (error) {
+            console.error('MIA context unavailable:', getSafeErrorCode(error));
+            return sendError(503, 'No se pudo consultar el contexto de MIA. Puedes desactivar la personalización y volver a intentar.');
+          }
+        }
+        const providerResponse = await requestGroq(task, body, modelId, miaContext);
         if (providerResponse === null) {
           return sendError(400, 'Los datos enviados no son válidos o superan el límite permitido.');
         }
