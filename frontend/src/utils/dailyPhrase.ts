@@ -1,9 +1,13 @@
+import dailyPhrases from '../content/dailyPhrases.json' with { type: 'json' };
+
 const bogotaDate = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',
-  day: 'numeric',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 
-const phrases = [
+const legacyMonthlyPhrases = [
   'Empieza por lo que sí puedes hacer. Lo demás no tiene que quedar resuelto esta mañana.',
   'Antes de abrir otro chat, pregúntate qué necesitas tú.',
   'Que algo te importe no significa que tengas que cargar con todo.',
@@ -37,7 +41,18 @@ const phrases = [
   'Quédate con algo que te hizo bien este mes. No necesita ser un gran logro.',
 ];
 
+const cierre2026: Readonly<Record<string, string>> = dailyPhrases.cierre2026;
+const annualPhrases: Readonly<Record<string, string>> = dailyPhrases.calendario2027;
+
 export function phraseForDate(now: Date): string {
-  const day = Number(bogotaDate.formatToParts(now).find(part => part.type === 'day')?.value);
-  return phrases[day - 1] ?? '';
+  if (!Number.isFinite(now.getTime())) return '';
+  const parts = bogotaDate.formatToParts(now);
+  const year = Number(parts.find(part => part.type === 'year')?.value);
+  const month = parts.find(part => part.type === 'month')?.value;
+  const day = parts.find(part => part.type === 'day')?.value;
+  const dateKey = `${month}-${day}`;
+
+  if (year === 2026 && cierre2026[dateKey]) return cierre2026[dateKey];
+  if (year >= 2027) return dateKey === '02-29' ? dailyPhrases.diaBisiesto : annualPhrases[dateKey] ?? '';
+  return legacyMonthlyPhrases[Number(day) - 1] ?? '';
 }
