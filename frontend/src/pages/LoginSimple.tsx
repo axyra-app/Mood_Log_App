@@ -15,6 +15,8 @@ const LoginSimple: React.FC = () => {
   const [showAlreadyLoggedIn, setShowAlreadyLoggedIn] = useState(false);
   const [googleError, setGoogleError] = useState('');
   const navigate = useNavigate();
+  const installed = window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   // Mostrar advertencia si ya está autenticado, pero permitir acceso
   useEffect(() => {
@@ -80,6 +82,12 @@ const LoginSimple: React.FC = () => {
           <button type='button' onClick={logout} className='access-secondary'>Cerrar sesión</button>
         </div>
       )}
+      {installed && !user && (
+        <p className='access-notice text-sm'>
+          Si ya tenías cuenta en el navegador, entra con el mismo correo y el mismo método.
+          No tienes que registrarte otra vez. Tu diario queda en tu cuenta.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className='access-form'>
         <div className='access-field'>
           <label htmlFor='login-email'>Correo electrónico</label>
@@ -111,6 +119,7 @@ const LoginSimple: React.FC = () => {
       </form>
       <div className='access-footer'>
         <Link to='/forgot-password' className='access-link'>¿Olvidaste tu contraseña?</Link>
+        {!installed && <Link to='/instalar' className='access-link'>Cómo instalar Mood Log</Link>}
         <span>¿No tienes cuenta?</span> <Link to='/register' className='access-link'>Crear una cuenta</Link>
       </div>
     </AccessPage>

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Smartphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import FieldArtwork from '../components/FieldArtwork';
 import Masthead from '../components/Masthead';
@@ -32,6 +32,7 @@ export default function Home() {
             <p className="field-description">Registra cómo te sientes, escribe cuando quieras y vuelve a tus días para entenderlos mejor.</p>
             <div className="field-actions">
               <Link className="field-primary" to={start}>{action}<ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link className="field-text-link" to="/instalar"><Smartphone size={16} aria-hidden="true" /> Instalar en mi celular</Link>
               <a className="field-text-link" href="#como-funciona" aria-label="Ver cómo funciona">Ver cómo funciona <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>

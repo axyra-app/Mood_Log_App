@@ -21,6 +21,7 @@ const DashboardSimple = lazy(() => import('./pages/DashboardSimple'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AccountAction = lazy(() => import('./pages/AccountAction'));
 const Home = lazy(() => import('./pages/Home'));
+const InstallGuide = lazy(() => import('./pages/InstallGuide'));
 const Journal = lazy(() => import('./pages/Journal'));
 const LegalAcceptance = lazy(() => import('./pages/LegalAcceptance'));
 const LoginSimple = lazy(() => import('./pages/LoginSimple'));
@@ -40,8 +41,8 @@ const HealthContextPrototype = import.meta.env.DEV
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <ThemeProvider>
           <Router>
             <div className='App'>
               <Suspense
@@ -58,6 +59,7 @@ function App() {
                 {/* Public routes */}
                 <Route path='/' element={<Home />} />
                 <Route path='/login' element={<LoginSimple />} />
+                <Route path='/instalar' element={<InstallGuide />} />
                 <Route path='/register' element={<RegisterSimple />} />
                 <Route path='/age-confirmation' element={<AgeConfirmation />} />
                 <Route path='/legal-acceptance' element={<LegalAcceptance />} />
@@ -166,8 +168,8 @@ function App() {
               <FloatingChatBubble />
             </div>
           </Router>
-        </AuthProvider>
-      </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

@@ -2,6 +2,7 @@ import { ArrowRight, Settings, X, Menu } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import DailyPhrase from '../components/DailyPhrase';
+import FirstRunGuide from '../components/FirstRunGuide';
 import LateralSidebar from '../components/LateralSidebar';
 import Masthead from '../components/Masthead';
 import MoodHistoryPanel from '../components/MoodHistoryPanel';
@@ -67,6 +68,7 @@ const DashboardSimple: React.FC = () => {
       <LateralSidebar isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isDarkMode={isDarkMode} />
 
       <main className='diary-page diary-home'>
+        {user && <FirstRunGuide key={user.uid} uid={user.uid} creationTime={user.authCreatedAt} />}
         {moodError && (
           <div className='mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'>
             No se pudieron actualizar tus registros de ánimo: {moodError}

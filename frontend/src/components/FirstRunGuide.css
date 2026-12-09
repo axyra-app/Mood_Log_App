@@ -1,0 +1,20 @@
+.first-run-guide {
+  margin-block: 0 1.5rem;
+  padding: .75rem clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--mood-border);
+  border-inline-start: 3px solid var(--book-accent);
+}
+
+.first-run-guide-header,
+.first-run-guide ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+}
+
+.first-run-guide-header { justify-content: space-between; }
+.first-run-guide-header h2 { font-size: 1.125rem; font-weight: 650; }
+.first-run-guide p { margin-block: .25rem 0; }
+.first-run-guide ul { list-style: none; margin: 0; padding: 0; }
+.first-run-guide button { background: none; border: none; padding: 0; }

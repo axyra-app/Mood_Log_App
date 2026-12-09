@@ -1,0 +1,164 @@
+/* Personal book palettes; assets and semantic status colors remain unchanged. */
+:root[data-mood-palette='tinta'] {
+  --mood-canvas: #f3f6fa;
+  --mood-surface: #fcfdff;
+  --mood-surface-muted: #e3ebf5;
+  --mood-text: #19283a;
+  --mood-text-muted: #465970;
+  --mood-border: #bdcadb;
+  --mood-action: #24518a;
+  --editorial-title: #233e65;
+  --editorial-copy: #30455e;
+  --editorial-tag: #dce8f7;
+  --editorial-tag-text: #254773;
+  --editorial-control: #647791;
+  --field-art-ink: #315c90;
+  --field-action-hover: #183c6c;
+}
+:root[data-mood-palette='arcilla'] {
+  --mood-canvas: #faf5f0;
+  --mood-surface: #fffcf9;
+  --mood-surface-muted: #f3e6dc;
+  --mood-text: #34251f;
+  --mood-text-muted: #645047;
+  --mood-border: #d8c4b8;
+  --mood-action: #893e29;
+  --editorial-title: #613b2c;
+  --editorial-copy: #543d32;
+  --editorial-tag: #f7ded0;
+  --editorial-tag-text: #703a2a;
+  --editorial-control: #876e61;
+  --field-art-ink: #8a5038;
+  --field-action-hover: #71311f;
+}
+:root[data-mood-palette='malva'] {
+  --mood-canvas: #f8f4f8;
+  --mood-surface: #fffcff;
+  --mood-surface-muted: #eee5ee;
+  --mood-text: #302232;
+  --mood-text-muted: #605063;
+  --mood-border: #d3c3d4;
+  --mood-action: #71436f;
+  --editorial-title: #553555;
+  --editorial-copy: #514052;
+  --editorial-tag: #f0dff0;
+  --editorial-tag-text: #633962;
+  --editorial-control: #826c83;
+  --field-art-ink: #7c527c;
+  --field-action-hover: #5e345d;
+}
+:root.dark[data-mood-palette='tinta'] {
+  --mood-canvas: #17202c;
+  --mood-surface: #202d3d;
+  --mood-surface-muted: #2a3b50;
+  --mood-text: #edf1f9;
+  --mood-text-muted: #bdcede;
+  --mood-border: #536780;
+  --mood-action: #afd0fc;
+  --mood-action-text: #192a40;
+  --editorial-title: #e4edff;
+  --editorial-copy: #d6e4f3;
+  --editorial-tag: #354c68;
+  --editorial-tag-text: #e4efff;
+  --editorial-control: #a2b4cc;
+  --field-art-ink: #adc8e9;
+  --field-action-hover: #c5deff;
+}
+:root.dark[data-mood-palette='arcilla'] {
+  --mood-canvas: #261e1b;
+  --mood-surface: #312722;
+  --mood-surface-muted: #45332b;
+  --mood-text: #f8eee7;
+  --mood-text-muted: #dbc5b8;
+  --mood-border: #745b4f;
+  --mood-action: #f3bbaa;
+  --mood-action-text: #42271d;
+  --editorial-title: #fae9dc;
+  --editorial-copy: #ecd9cd;
+  --editorial-tag: #604338;
+  --editorial-tag-text: #fae5db;
+  --editorial-control: #c1a798;
+  --field-art-ink: #e5b4a0;
+  --field-action-hover: #ffd5c6;
+}
+:root.dark[data-mood-palette='malva'] {
+  --mood-canvas: #231c26;
+  --mood-surface: #302636;
+  --mood-surface-muted: #44344a;
+  --mood-text: #f4edf6;
+  --mood-text-muted: #d9c5dd;
+  --mood-border: #6e5875;
+  --mood-action: #e9bce6;
+  --mood-action-text: #352038;
+  --editorial-title: #f2e3f6;
+  --editorial-copy: #ead8ed;
+  --editorial-tag: #584263;
+  --editorial-tag-text: #f6e8f8;
+  --editorial-control: #beabc7;
+  --field-art-ink: #debbde;
+  --field-action-hover: #fad4f4;
+}
+:root[data-mood-palette]:not([data-mood-palette='pino']) {
+  --book-accent: var(--mood-action);
+  --editorial-panel: var(--mood-surface-muted);
+  --field-art-paper: var(--editorial-tag);
+}
+.diary-palette-fields {
+  min-inline-size: 0;
+  margin-block-start: 1.5rem;
+}
+.diary-palette-fields legend {
+  color: var(--mood-text);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.diary-palette-fields p {
+  color: var(--mood-text-muted);
+  font-size: 0.875rem;
+}
+.diary-palette-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+.diary-palette-option {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0.5rem;
+  gap: 0.4rem;
+  border: 1px solid var(--editorial-control);
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--mood-text);
+  font-size: 0.875rem;
+}
+.diary-palette-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.diary-palette-option:has(:checked) {
+  border-color: var(--book-accent);
+  box-shadow: inset 0 0 0 1px var(--book-accent);
+  background: var(--editorial-panel);
+  font-weight: 650;
+}
+.diary-palette-option:has(:focus-visible) {
+  outline: 2px solid var(--book-accent);
+  outline-offset: 2px;
+}
+.diary-palette-swatch {
+  display: inline-block;
+  flex: 0 0 0.875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--editorial-control);
+}
