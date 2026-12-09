@@ -14,7 +14,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import Header from '../components/Header';
 import { useAuth } from '../contexts/AuthContext';
@@ -45,10 +45,15 @@ const Statistics: React.FC = () => {
   const [aiDataConsent, setAiDataConsent] = useAiPermission('statistics');
   const [exportingPdf, setExportingPdf] = useState(false);
 
-  useEffect(() => {
+  const analysisRequest = useRef(0);
+
+  useLayoutEffect(() => {
+    analysisRequest.current += 1;
     setAiAnalysis(null);
     setAnalysisError(null);
-  }, [timeRange, user?.uid]);
+    setAnalyzing(false);
+    return () => { analysisRequest.current += 1; };
+  }, [timeRange, user?.uid, aiDataConsent]);
 
   // Función para exportar estadísticas como PDF
   const exportStatistics = async () => {
@@ -171,28 +176,33 @@ const Statistics: React.FC = () => {
       return;
     }
 
+    if (periodLoading || periodError || analyzing) return;
+
     if (periodLogs.length === 0) {
       toast.error('No hay registros de ánimo en este período para analizar.');
       return;
     }
 
+    const request = ++analysisRequest.current;
     setAnalysisError(null);
     setAnalyzing(true);
     try {
       const preparedAnalysis = prepareMoodAnalysis(periodLogs, timeRange);
       const analysis = await moodAnalyzerAgent.analyzeMood(preparedAnalysis.moodData, AI_CONSENT_VERSION);
+      if (request !== analysisRequest.current) return;
       setAiAnalysis(analysis);
       const countMessage = preparedAnalysis.includedCount < preparedAnalysis.totalCount
         ? ` (${preparedAnalysis.includedCount} de ${preparedAnalysis.totalCount} registros más recientes)`
         : '';
       toast.success(`Análisis generado${countMessage}.`);
     } catch (error) {
+      if (request !== analysisRequest.current) return;
       logSanitizedClientError('Mood analysis request failed', error);
       const message = error instanceof Error ? error.message : 'No se pudo generar el análisis.';
       setAnalysisError(message);
       toast.error(message);
     } finally {
-      setAnalyzing(false);
+      if (request === analysisRequest.current) setAnalyzing(false);
     }
   };
 
@@ -393,13 +403,13 @@ const Statistics: React.FC = () => {
               </div>
               <div className='min-w-0'>
                 <h2 id='analysis-heading' className='text-base font-semibold text-gray-900 dark:text-white sm:text-lg'>Reflexión sobre tu bienestar con IA</h2>
-                <p className='text-sm text-gray-600 dark:text-gray-300'>Observaciones para reflexionar, no una evaluación clínica</p>
+                <p className='text-sm text-gray-600 dark:text-gray-300'>Desde el primer registro puedes reflexionar. Con varios días puedes comparar. No es una evaluación clínica.</p>
               </div>
             </div>
 
             <button
               onClick={generateAIAnalysis}
-              disabled={analyzing || !aiDataConsent || periodLogs.length === 0 || Boolean(periodError)}
+              disabled={analyzing || periodLoading || !aiDataConsent || periodLogs.length === 0 || Boolean(periodError)}
               className='flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg editorial-solid px-4 py-2 text-sm font-semibold text-white transition   disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto'
             >
               {analyzing ? (
@@ -407,7 +417,7 @@ const Statistics: React.FC = () => {
               ) : (
                 <span aria-hidden='true'>✨</span>
               )}
-              <span>{analyzing ? 'Preparando reflexión…' : aiAnalysis ? 'Generar de nuevo' : 'Generar análisis'}</span>
+              <span>{analyzing ? 'Preparando reflexión…' : aiAnalysis ? 'Generar de nuevo' : 'Generar reflexión'}</span>
             </button>
           </div>
 
@@ -443,7 +453,7 @@ const Statistics: React.FC = () => {
                 <div className='rounded-xl border border-[var(--editorial-control)] editorial-solid p-4 dark:border-[var(--editorial-control)]   sm:p-5'>
                   <h3 className='mb-2 flex items-center font-semibold text-[var(--book-accent)] dark:text-[var(--book-accent)]'>
                     <Info className='w-4 h-4 mr-2' />
-                    Resumen de los registros
+                    Para reflexionar
                   </h3>
                   <p className='leading-relaxed text-gray-700 dark:text-gray-200'>{aiAnalysis.summary}</p>
                 </div>
@@ -548,7 +558,7 @@ const Statistics: React.FC = () => {
               </p>
               <p className='mt-1 text-sm'>
                 {periodLogs.length
-                  ? 'Confirma el envío de tus datos y genera un análisis para ver observaciones y próximos pasos.'
+                  ? 'Si quieres, autoriza el envío y genera una reflexión. No necesitas esperar a tener varios días.'
                   : 'Registra un estado de ánimo para generar una reflexión sobre este período.'}
               </p>
             </div>
