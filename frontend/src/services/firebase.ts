@@ -8,6 +8,7 @@ import {
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { connectStorageEmulator, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { getFirebaseClientConfig } from '../utils/firebaseClientConfig';
+import { shouldUseIosGoogleRedirect } from '../utils/googleRedirect';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_UPLOAD_TYPES = new Set([
@@ -46,7 +47,20 @@ const getUploadErrorMessage = (error: unknown): string => {
 const firebaseConfig = getFirebaseClientConfig(import.meta.env);
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+export const useGoogleRedirectForLogin = typeof window !== 'undefined' && shouldUseIosGoogleRedirect({
+  enabled: import.meta.env.VITE_ENABLE_IOS_GOOGLE_REDIRECT,
+  hostname: window.location.hostname,
+  protocol: window.location.protocol,
+  projectId: firebaseConfig.projectId,
+  userAgent: navigator.userAgent,
+  platform: navigator.platform,
+  maxTouchPoints: navigator.maxTouchPoints,
+  standalone: window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+});
+const app = initializeApp(useGoogleRedirectForLogin
+  ? { ...firebaseConfig, authDomain: window.location.hostname }
+  : firebaseConfig);
 
 // Initialize Firebase Authentication and get a reference to the service
 // Load the browser OAuth popup resolver only when Google sign-in is requested.
