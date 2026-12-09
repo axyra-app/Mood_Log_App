@@ -289,15 +289,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       const provider = new GoogleAuthProvider();
-      
-      
-      // Verificar si el popup está bloqueado
-      const popup = window.open('', '_blank', 'width=500,height=600');
-      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-        throw new Error('Popup bloqueado. Por favor, permite popups para este sitio.');
-      }
-      popup.close();
-      
+      // The Firebase window must be the only popup opened for this tap.
+      provider.setCustomParameters({ prompt: 'select_account' });
+
       await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       
       // La lógica de verificación de perfil se maneja en onAuthStateChanged
@@ -306,9 +300,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(false);
       
       if (error.code === 'auth/popup-blocked') {
-        throw new Error('El popup fue bloqueado. Por favor, permite popups para este sitio y vuelve a intentar.');
+        throw new Error('No se pudo abrir la ventana de Google. Si estás usando el ícono de inicio en iPhone, abre mood-log-app-main.vercel.app en Safari y entra con tu misma cuenta.');
       } else if (error.code === 'auth/popup-closed-by-user') {
-        throw new Error('El popup fue cerrado. Por favor, completa el proceso de autenticación.');
+        throw new Error('Cerraste la ventana de Google. Puedes volver a intentar.');
       } else if (error.code === 'auth/cancelled-popup-request') {
         throw new Error('Solicitud cancelada. Por favor, intenta de nuevo.');
       }
@@ -330,14 +324,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       const provider = new GoogleAuthProvider();
-      
-      // Verificar si el popup está bloqueado
-      const popup = window.open('', '_blank', 'width=500,height=600');
-      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-        throw new Error('Popup bloqueado. Por favor, permite popups para este sitio.');
-      }
-      popup.close();
-      
+      // The Firebase window must be the only popup opened for this tap.
+      provider.setCustomParameters({ prompt: 'select_account' });
+
       const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       
       const profileRef = doc(db, 'users', result.user.uid);
@@ -387,9 +376,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(false);
       
       if (error.code === 'auth/popup-blocked') {
-        throw new Error('El popup fue bloqueado. Por favor, permite popups para este sitio y vuelve a intentar.');
+        throw new Error('No se pudo abrir la ventana de Google. Si estás usando el ícono de inicio en iPhone, abre mood-log-app-main.vercel.app en Safari y entra con tu misma cuenta.');
       } else if (error.code === 'auth/popup-closed-by-user') {
-        throw new Error('El popup fue cerrado. Por favor, completa el proceso de autenticación.');
+        throw new Error('Cerraste la ventana de Google. Puedes volver a intentar.');
       } else if (error.code === 'auth/cancelled-popup-request') {
         throw new Error('Solicitud cancelada. Por favor, intenta de nuevo.');
       }
