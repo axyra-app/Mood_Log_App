@@ -58,6 +58,8 @@ test('never infers a profile name from an email and caps ranges before forwardin
 });
 
 test('answers exact profile-name questions locally without exposing email-derived identities', () => {
+  assert.equal(getMiaLocalNameReply('Hola mía, me recuerdas mi nombre?', 'Juano Rivera', 'privado@example.test'), 'En tu perfil apareces como Juano.');
+  assert.equal(getMiaLocalNameReply('¡Hola, MIA! ¿Me recuerdas mi nombre?', 'Luz'), 'En tu perfil apareces como Luz.');
   assert.equal(getMiaLocalNameReply('Como me llamo?', 'Juano Rivera', 'privado@example.test'), 'En tu perfil apareces como Juano.');
   assert.equal(getMiaLocalNameReply(' ¿Cuál es mi apodo? ', 'Luz', 'privado@example.test'), 'En tu perfil apareces como Luz.');
   for (const [name, email] of [[null, undefined], ['privado', 'privado@example.test'], ['privado@example.test', 'privado@example.test']]) {

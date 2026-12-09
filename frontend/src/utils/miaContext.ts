@@ -27,12 +27,15 @@ export const getMiaGreeting = (name: unknown, email?: string): string => {
 
 const localNameQuestions = new Set([
   'como me llamo', 'cual es mi nombre', 'cual es mi apodo', 'sabes mi nombre',
-  'sabes como me llamo', 'recuerdas mi nombre', 'como me llamas',
+  'sabes como me llamo', 'recuerdas mi nombre', 'me recuerdas mi nombre', 'como me llamas',
+  'me dices como me llamo', 'me puedes decir mi nombre',
 ]);
 
 export const getMiaLocalNameReply = (message: string, name: unknown, email?: string): string | null => {
   const question = message.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/^[¿¡\s]+|[?!.,\s]+$/g, '').replace(/\s+/g, ' ');
+    .replace(/^[¿¡\s]+|[?!.,\s]+$/g, '').replace(/\s+/g, ' ')
+    .replace(/^(?:hola(?:\s*,?\s*mia)?|mia)\s*[,!.:]?\s+/, '')
+    .replace(/^[¿¡\s]+/, '');
   if (!localNameQuestions.has(question)) return null;
   const shortName = getMiaProfileName(name, email);
   return shortName ? `En tu perfil apareces como ${shortName}.`

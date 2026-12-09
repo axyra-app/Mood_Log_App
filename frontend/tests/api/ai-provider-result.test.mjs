@@ -11,6 +11,19 @@ test('bounds generated chat content before returning it to the client', () => {
   assert.throws(() => normalizeAiProviderResult('chat', { content: 'texto' }), /formato válido/);
 });
 
+test('returns only the visible message from an unexpected JSON chat envelope', () => {
+  const response = JSON.stringify({ mensaje: ' ¿Qué te ayudaría hoy? ', contexto: { nivelesRecientes: ['bajo'] } });
+  assert.equal(normalizeAiProviderResult('chat', response), '¿Qué te ayudaría hoy?');
+  assert.equal(normalizeAiProviderResult('chat', '```json\n' + response + '\n```'), '¿Qué te ayudaría hoy?');
+  assert.equal(normalizeAiProviderResult('chat', '{"message":"Un paso a la vez.","context":{"debug":true}}'), 'Un paso a la vez.');
+  for (const raw of [
+    '{"contexto":{}}', '{"mensaje":', '[{"mensaje":"hola"}]', '{"mensaje":"   "}',
+    JSON.stringify({ mensaje: 'Ejemplo {"contexto":{}}' }), 'Te explico: {"contexto":{}}',
+  ]) {
+    assert.throws(() => normalizeAiProviderResult('chat', raw), /formato válido/);
+  }
+});
+
 test('routes journal provider output through the allowlisted schema', () => {
   const result = normalizeAiProviderResult('journal-analysis', {
     sentiment: 'positive',
