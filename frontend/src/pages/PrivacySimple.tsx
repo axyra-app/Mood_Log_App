@@ -192,6 +192,9 @@ const PrivacySimple: React.FC = () => {
                 necesariamente copias de seguridad, registros operativos ni información que un proveedor externo haya
                 procesado según sus propias políticas de retención.
               </p>
+              <Link to="/eliminar-cuenta" className="mt-3 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2">
+                Solicitar eliminación de cuenta o datos
+              </Link>
             </section>
 
             <section>

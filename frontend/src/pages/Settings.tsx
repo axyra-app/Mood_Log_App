@@ -13,7 +13,7 @@ import { setAnalyticsConsent } from '../services/analytics';
 import { ANALYTICS_CONSENT_VERSION } from '../utils/legalVersions';
 import DataExportSettings from '../components/DataExportSettings';
 import { deleteCurrentAccount } from '../services/accountDeletionService';
-import { ACCOUNT_DELETION_REQUEST_EMAIL, canUseAccountDeletion } from '../utils/accountDeletionAvailability';
+import { canUseAccountDeletion } from '../utils/accountDeletionAvailability';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 type SettingsState = {
@@ -450,12 +450,11 @@ const Settings: React.FC = () => {
                 {!accountDeletionEnabled && (
                   <div className={`mt-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                     <p>El borrado automático está pausado. Puedes solicitar la eliminación por correo sin enviar tu contraseña ni entradas del diario.</p>
-                    <a
-                      href={`mailto:${ACCOUNT_DELETION_REQUEST_EMAIL}`}
+                    <Link to='/eliminar-cuenta'
                       className='mt-1 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2'
                     >
-                      Solicitar eliminación por correo
-                    </a>
+                      Solicitar eliminación de cuenta
+                    </Link>
                   </div>
                 )}
                 {!deletionDialogOpen ? (

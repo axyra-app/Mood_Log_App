@@ -20,6 +20,7 @@ const AiPaused = lazy(() => import('./pages/AiPaused'));
 const DashboardSimple = lazy(() => import('./pages/DashboardSimple'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AccountAction = lazy(() => import('./pages/AccountAction'));
+const AccountDeletionHelp = lazy(() => import('./pages/AccountDeletionHelp'));
 const Home = lazy(() => import('./pages/Home'));
 const InstallGuide = lazy(() => import('./pages/InstallGuide'));
 const Journal = lazy(() => import('./pages/Journal'));
@@ -69,6 +70,7 @@ function App() {
                 <Route path='/account-action' element={<AccountAction />} />
                 <Route path='/terms' element={<TermsSimple />} />
                 <Route path='/privacy' element={<PrivacySimple />} />
+                <Route path='/eliminar-cuenta' element={<AccountDeletionHelp />} />
 
                 {/* Protected routes */}
                 <Route
