@@ -40,7 +40,7 @@ test('MIA saluda, administra el recuerdo y ofrece dos permisos independientes', 
   await page.getByRole('button', { name: /Abrir chat con MIA/ }).click();
   const chat = page.getByRole('region', { name: 'Chat con MIA' });
   await expect(chat.getByText(/^Hola, Persona\./)).toBeVisible();
-  await chat.getByRole('checkbox', { name: /Autorizo enviar/ }).check();
+  await chat.getByRole('checkbox', { name: /Autorizo enviar/ }).click();
   await chat.getByRole('button', { name: 'Personalizar MIA' }).click();
   const memory = chat.getByRole('checkbox', { name: /Usar mi recuerdo/ });
   const mood = chat.getByRole('checkbox', { name: /Usar mis registros/ });
