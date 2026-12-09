@@ -33,7 +33,7 @@ const accountDeletionEnabled = canUseAccountDeletion(
 
 const Settings: React.FC = () => {
   const { user, logout } = useAuth();
-  const { isDarkMode, setDarkMode, palette, setPalette } = useTheme();
+  const { isDarkMode, setDarkMode, palette, setPalette, customAccent, setCustomAccent } = useTheme();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const [isLoaded, setIsLoaded] = useState(false);
@@ -288,7 +288,7 @@ const Settings: React.FC = () => {
               <legend>Colores de mi diario</legend>
               <p id='diary-palette-help'>El color se aplica al instante en este dispositivo. Puedes cambiarlo cuando quieras.</p>
               <div className='diary-palette-options'>
-                {moodPalettes.map(({ id, label, swatch }) => (
+                {[...moodPalettes, { id: 'custom', label: 'Personalizado', swatch: customAccent } as const].map(({ id, label, swatch }) => (
                   <label className='diary-palette-option' key={id}>
                     <input
                       type='radio'
@@ -302,6 +302,21 @@ const Settings: React.FC = () => {
                   </label>
                 ))}
               </div>
+              {palette === 'custom' && (
+                <div className='diary-custom-color'>
+                  <input
+                    id='diary-accent'
+                    type='color'
+                    value={customAccent}
+                    onChange={(event) => setCustomAccent(event.currentTarget.value)}
+                    aria-describedby='diary-accent-help'
+                  />
+                  <div>
+                    <label htmlFor='diary-accent'>Color de acento</label>
+                    <p id='diary-accent-help'>El fondo sigue blanco de día y oscuro de noche. El tono se ajusta para que puedas leerlo bien en ambos modos.</p>
+                  </div>
+                </div>
+              )}
             </fieldset>
           </div>
 
