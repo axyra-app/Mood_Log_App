@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { logSanitizedClientError } from '../utils/safeClientLog';
 
 const LoginSimple: React.FC = () => {
-  const { signIn, signInWithGoogle, user, logout } = useAuth();
+  const { signIn, signInWithGoogle, googleRedirectError, user, logout } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -112,9 +112,9 @@ const LoginSimple: React.FC = () => {
         <button type='button' onClick={handleGoogleSignIn} disabled={loading} className='access-secondary'>
           <GoogleMark /> Continuar con Google
         </button>
-        {googleError && <div className='access-notice'>
-          <p role='alert' className='access-error'><strong>Error con Google.</strong> {googleError}</p>
-          <button type='button' onClick={() => setGoogleError('')} className='access-link'>Cerrar</button>
+        {(googleError || googleRedirectError) && <div className='access-notice'>
+          <p role='alert' className='access-error'><strong>Error con Google.</strong> {googleError || googleRedirectError}</p>
+          {googleError && <button type='button' onClick={() => setGoogleError('')} className='access-link'>Cerrar</button>}
         </div>}
       </form>
       <div className='access-footer'>

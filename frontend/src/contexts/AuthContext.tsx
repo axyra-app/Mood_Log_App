@@ -3,21 +3,25 @@ import {
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  type UserCredential,
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { saveAdultEligibility } from '../services/ageEligibilityService';
 import { analyticsEvents, hasCurrentAnalyticsConsent, setAnalyticsConsent } from '../services/analytics';
-import { auth, db } from '../services/firebase';
+import { auth, db, useGoogleRedirectForLogin } from '../services/firebase';
 import { recordCurrentLegalAcceptance } from '../services/legalAcceptanceService';
 import { ADULT_ELIGIBILITY_VERSION } from '../utils/legalVersions';
 import { hasCurrentLegalAcceptanceMarker } from '../utils/legalAcceptanceMarker';
 import { hasCurrentAdultEligibilityMarker } from '../utils/adultEligibility';
 import { logSanitizedClientError } from '../utils/safeClientLog';
+import { consumeGoogleRedirect, clearGoogleRedirect, markGoogleRedirect } from '../utils/googleRedirect';
 import { getAuthErrorMessage, getGoogleSignInErrorMessage, getRegistrationErrorMessage } from '../utils/errorMessages';
 
 interface User {
@@ -46,6 +50,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   profileLoaded: boolean;
+  googleRedirectError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (
     email: string,
@@ -59,6 +64,18 @@ interface AuthContextType {
   confirmAdultEligibility: (confirmedAdult: boolean) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (displayName: string) => Promise<void>;
+}
+
+let googleRedirectResult: Promise<UserCredential | null> | undefined;
+
+function resumeGoogleLogin(): Promise<UserCredential | null> | undefined {
+  if (!useGoogleRedirectForLogin || window.location.pathname !== '/login') return;
+  try {
+    if (consumeGoogleRedirect(window.sessionStorage)) {
+      googleRedirectResult = getRedirectResult(auth, browserPopupRedirectResolver);
+    }
+  } catch { return; }
+  return googleRedirectResult;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,6 +102,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [googleRedirectError, setGoogleRedirectError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const pending = resumeGoogleLogin();
+    if (pending) {
+      pending.then((result) => {
+        if (active && !result && !auth.currentUser) {
+          setGoogleRedirectError('El acceso con Google no se completó. Intenta de nuevo o entra desde Safari.');
+        }
+      }).catch((error) => {
+        if (active) {
+          logSanitizedClientError('Google redirect sign-in failed', error);
+          setGoogleRedirectError('No se pudo completar el acceso con Google. Puedes reintentar o abrir Mood Log en Safari.');
+        }
+      });
+    }
+    return () => { active = false; };
+  }, []);
   const [forceLoadingFalse, setForceLoadingFalse] = useState(false);
 
   // Timeout de seguridad para forzar loading = false
@@ -286,16 +322,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const signInWithGoogle = async () => {
+    setGoogleRedirectError(null);
     try {
       setLoading(true);
       const provider = new GoogleAuthProvider();
       // The Firebase window must be the only popup opened for this tap.
       provider.setCustomParameters({ prompt: 'select_account' });
 
+      if (useGoogleRedirectForLogin) {
+        try {
+          markGoogleRedirect(window.sessionStorage);
+        } catch {
+          throw new Error('No se pudo preparar el acceso en este dispositivo. Abre Mood Log en Safari.');
+        }
+        return await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
+      }
       await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       
       // La lógica de verificación de perfil se maneja en onAuthStateChanged
     } catch (error: any) {
+      if (useGoogleRedirectForLogin) {
+        try { clearGoogleRedirect(window.sessionStorage); } catch { /* Storage unavailable. */ }
+      }
       console.error('Google sign-in failed:', getSafeAuthErrorCode(error));
       setLoading(false);
       
@@ -460,6 +508,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     loading: effectiveLoading,
     profileLoaded,
+    googleRedirectError,
     signIn,
     signUp,
     signInWithGoogle,

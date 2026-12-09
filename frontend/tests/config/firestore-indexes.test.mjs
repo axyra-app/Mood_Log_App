@@ -30,8 +30,10 @@ test('Firestore composite indexes do not define duplicate index shapes', () => {
   assert.equal(new Set(shapes).size, shapes.length, 'Firestore index configuration repeats an index');
 });
 
-test('Vercel config applies security headers to all routes', () => {
-  const globalHeaders = vercelConfig.headers.find(({ source }) => source === '/(.*)')?.headers ?? [];
+const appHeaderSource = '/:path((?!__/auth/|__/auth$).*)';
+
+test('Vercel config applies security headers to app routes', () => {
+  const globalHeaders = vercelConfig.headers.find(({ source }) => source === appHeaderSource)?.headers ?? [];
   const headers = new Map(globalHeaders.map(({ key, value }) => [key.toLowerCase(), value]));
 
   assert.equal(headers.get('x-content-type-options'), 'nosniff');
@@ -54,7 +56,7 @@ test('HTML does not request a nonexistent hand-authored PWA manifest', () => {
 });
 
 test('report-only CSP allows required Firebase, Google sign-in, and app resources without removed hosts', () => {
-  const globalHeaders = vercelConfig.headers.find(({ source }) => source === '/(.*)')?.headers ?? [];
+  const globalHeaders = vercelConfig.headers.find(({ source }) => source === appHeaderSource)?.headers ?? [];
   const policy = globalHeaders.find(
     ({ key }) => key.toLowerCase() === 'content-security-policy-report-only',
   )?.value ?? '';
@@ -71,4 +73,18 @@ test('report-only CSP allows required Firebase, Google sign-in, and app resource
     assert.ok(policy.includes(directive), `CSP is missing ${directive}`);
   }
   assert.equal(policy.includes('https://i.postimg.cc'), false);
+});
+
+test('only the exact Firebase helper prefix is rewritten and frameable by the same origin', () => {
+  const [proxy] = vercelConfig.rewrites;
+  assert.equal(proxy.source, '/__/auth/:path*');
+  assert.equal(proxy.destination, 'https://mood-log-app-01.firebaseapp.com/__/auth/:path*');
+  const headerRule = new RegExp('^/' + appHeaderSource.slice('/:path('.length, -1) + '$');
+  for (const route of ['/', '/login', '/register', '/api/ai', '/__/auth-other']) assert.match(route, headerRule);
+  for (const route of ['/__/auth', '/__/auth/iframe', '/__/auth/handler']) assert.doesNotMatch(route, headerRule);
+  const helper = new Map(vercelConfig.headers.find(({ source }) => source === proxy.source)?.headers
+    .map(({ key, value }) => [key, value]) ?? []);
+  assert.equal(helper.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.match(helper.get('Content-Security-Policy'), /frame-ancestors 'self'/);
+  assert.equal(helper.get('Cache-Control'), 'no-store');
 });

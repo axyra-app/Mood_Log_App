@@ -43,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
         registerType: 'autoUpdate',
         workbox: {
           importScripts: ['/push-events.js'],
-          navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/account-action(?:\/|\?|$)/],
+          navigateFallbackDenylist: [/^\/__\/auth(?:\/|$)/, /^\/api(?:\/|$)/, /^\/account-action(?:\/|\?|$)/],
         },
         includeAssets: [
           'icons/mood-log-icon.svg',
