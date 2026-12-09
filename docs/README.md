@@ -2,6 +2,8 @@
 
 Este índice organiza la documentación del producto, su arquitectura y los procesos de desarrollo. Las guías técnicas describen el código y la configuración versionados; no confirman por sí solas el comportamiento de servicios desplegados. La documentación de producto separa explícitamente el estado observado de las ideas futuras.
 
+Para retomar el estado publicado, las decisiones y las pruebas pendientes, empieza por la [guía de continuidad](continuidad-mood-log.md).
+
 ## Producto
 
 | Documento | Contenido |
