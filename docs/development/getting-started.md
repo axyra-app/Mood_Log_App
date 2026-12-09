@@ -3,7 +3,7 @@
 ## Requisitos
 
 - Git y acceso autorizado al repositorio.
-- Node.js 22.x para coincidir con los workflows de GitHub Actions y los requisitos actuales de Firebase CLI. `package.json` no fija un rango `engines`; prueba otra versión antes de cambiar la versión de CI.
+- Node.js 24.x, como indica `frontend/package.json` y el workflow de CI.
 - JDK 21 o posterior disponible en `JAVA_HOME` y al inicio de `PATH` para iniciar Firebase Emulator Suite con Firebase CLI 15. Comprueba `java -version` antes de iniciar los emuladores; otro Java anterior que aparezca primero en `PATH` puede causar un error aunque `JAVA_HOME` apunte a JDK 21.
 - npm, incluido con Node.js.
 
@@ -30,7 +30,7 @@ Usa `npm ci` para reproducir las dependencias fijadas en `package-lock.json`. Us
 
 ## Firebase y datos
 
-`frontend/src/services/firebase.ts` toma la configuración del entorno con `VITE_FIREBASE_*` y falla con una lista clara si falta un campo requerido. La analítica (`VITE_FIREBASE_MEASUREMENT_ID`) es opcional. Copia `frontend/.env.example` a `frontend/.env.local` y completa los datos del proyecto **local/de desarrollo** antes de ejecutar la app. Comprueba `VITE_FIREBASE_PROJECT_ID` antes de escribir. El build de CI usa valores ficticios y su artefacto es solo para validar compilación; no se debe desplegar.
+`frontend/src/services/firebase.ts` toma la configuración del entorno con `VITE_FIREBASE_*` y falla con una lista clara si falta un campo requerido. La analítica (`VITE_FIREBASE_MEASUREMENT_ID`) es opcional. Para el proyecto demo, crea `frontend/.env.local` con la plantilla que aparece abajo. Para un proyecto de desarrollo autorizado, completa la configuración correspondiente en un archivo local, nunca en el repositorio. Comprueba `VITE_FIREBASE_PROJECT_ID` antes de escribir. El build de CI usa valores ficticios y su artefacto es solo para validar compilación; no se debe desplegar.
 
 Antes de ejecutar la aplicación que escribe datos:
 
@@ -43,7 +43,17 @@ La Firebase Emulator Suite local incluye Authentication, Firestore y Storage. `n
 
 ### Aplicación local con emuladores
 
-1. Desde `frontend/`, copia `.env.emulator.example` como `.env.local`. Solo contiene identificadores ficticios del proyecto `demo-mood-log-local`.
+1. Desde `frontend/`, crea `.env.local` con estos valores ficticios. No uses credenciales de producción.
+
+   ```dotenv
+   VITE_USE_FIREBASE_EMULATORS=true
+   VITE_FIREBASE_API_KEY=demo-key
+   VITE_FIREBASE_AUTH_DOMAIN=demo-mood-log-local.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=demo-mood-log-local
+   VITE_FIREBASE_STORAGE_BUCKET=demo-mood-log-local.firebasestorage.app
+   VITE_FIREBASE_MESSAGING_SENDER_ID=000000000000
+   VITE_FIREBASE_APP_ID=1:000000000000:web:demo-mood-log-local
+   ```
 2. Abre tres terminales en `frontend/` y ejecuta, respectivamente:
 
    ```sh
