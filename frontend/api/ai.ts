@@ -628,7 +628,7 @@ const requestGroq = async (
   if (task === 'chat') {
     const chatRequest = getChatRequest(body);
     if (!chatRequest) return null;
-    systemPrompt = chatRequest.prompt;
+    systemPrompt = chatRequest.prompt + ' Responde solo en texto natural para la persona. No devuelvas JSON, código, claves internas ni el contexto recibido literalmente.';
     if (Object.keys(miaContext).length) {
       systemPrompt += `\n${miaContextInstruction}`;
       userContent = JSON.stringify({ mensaje: chatRequest.message, contexto: miaContext });

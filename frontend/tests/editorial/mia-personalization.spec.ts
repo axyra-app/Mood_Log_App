@@ -46,7 +46,7 @@ test('MIA saluda, administra el recuerdo y ofrece dos permisos independientes', 
   await expect(chat.getByText(/^Hola, Persona\./)).toBeVisible();
   await chat.getByRole('checkbox', { name: /Autorizo enviar/ }).click();
   const composer = chat.getByRole('textbox', { name: 'Mensaje para MIA' });
-  await composer.fill('Como me llamo?');
+  await composer.fill('Hola mía, me recuerdas mi nombre?');
   const setKeyboard = (height: number, offsetTop: number) => page.evaluate(({ height, offsetTop }) => {
     const viewport = window.visualViewport!;
     Object.assign(viewport, { height, offsetTop });
@@ -60,7 +60,7 @@ test('MIA saluda, administra el recuerdo y ofrece dos permisos independientes', 
     return !!(field && button && field.y >= 35 && button.y + button.height <= 366);
   }).toBe(true);
   expect(await composer.evaluate(element => getComputedStyle(element).fontSize)).toBe('16px');
-  await expect(composer).toHaveValue('Como me llamo?');
+  await expect(composer).toHaveValue('Hola mía, me recuerdas mi nombre?');
   await chat.getByRole('button', { name: 'Enviar mensaje a MIA' }).click();
   await expect(chat.getByText('En tu perfil apareces como Persona.')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('mia-flags'))).toBeNull();
