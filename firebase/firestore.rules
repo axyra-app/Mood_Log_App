@@ -251,6 +251,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settings', 'updatedAt'])
         && request.resource.data.settings is map
         && request.resource.data.updatedAt == request.time;
+      // Allow only the nickname field on older accounts without revalidating untouched fields.
+      allow update: if isOwner(userId)
+        && canWriteAccountData()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.displayName.matches('.*[^[:space:]].*')
+        && request.resource.data.updatedAt == request.time;
       allow update: if isOwner(userId)
         && canWriteAccountData()
         && (request.resource.data.role == resource.data.role
