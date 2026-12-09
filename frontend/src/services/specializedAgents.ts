@@ -1,3 +1,4 @@
+import { MIA_CONTEXT_VERSION } from '../utils/miaContext';
 import { requestAi } from './aiApi';
 import { MoodAnalysisRequestData } from '../utils/moodAnalysisPayload';
 import { MoodAnalysisResult, normalizeMoodAnalysis } from '../utils/moodAnalysisResult';
@@ -5,8 +6,11 @@ import { MoodAnalysisResult, normalizeMoodAnalysis } from '../utils/moodAnalysis
 export type { MoodAnalysisResult } from '../utils/moodAnalysisResult';
 
 export const empatheticCompanionAgent = {
-  chat: (message: string, consentVersion: string): Promise<string> =>
-    requestAi<string>({ task: 'chat', assistantId: 'mia', message, consentVersion }),
+  chat: (message: string, consentVersion: string, selection: { useMemory: boolean; useMood: boolean }): Promise<string> =>
+    requestAi<string>({
+      task: 'chat', assistantId: 'mia', message, consentVersion,
+      ...(selection.useMemory || selection.useMood ? { miaContext: { version: MIA_CONTEXT_VERSION, ...selection } } : {}),
+    }),
 };
 
 export const reflectionGuideAgent = {
