@@ -130,6 +130,49 @@ test("a private profile allows only its owner to read and save a valid display n
   await assertFails(getDoc(doc(anonymousDb(), profilePath)));
 });
 
+test("an existing profile with old fields can change only its nickname without migrating the document", async () => {
+  const uid = "legacy-nickname";
+  const original = {
+    email: "original@example.test",
+    role: "user",
+    displayName: "Nombre anterior",
+    legacyField: { preserved: true },
+    legalAcceptance: currentLegalAcceptance(),
+    sensitiveSelfReportConsent: { oldFormat: true },
+  };
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `users/${uid}`), original);
+  });
+  const profile = doc(authenticatedDb(uid), `users/${uid}`);
+  await assertSucceeds(updateDoc(profile, { displayName: "Apodo nuevo", updatedAt: serverTimestamp() }));
+  const saved = (await getDoc(profile)).data();
+  const { updatedAt, ...fields } = saved;
+  assert.ok(updatedAt);
+  assert.deepEqual(fields, {
+    ...original,
+    displayName: "Apodo nuevo",
+    legalAcceptance: { ...original.legalAcceptance, acceptedAt: saved.legalAcceptance.acceptedAt },
+  });
+  assert.equal(saved.legalAcceptance.acceptedAt.toMillis(), original.legalAcceptance.acceptedAt.getTime());
+
+  for (const update of [
+    { displayName: "   ", updatedAt: serverTimestamp() },
+    { displayName: "x".repeat(121), updatedAt: serverTimestamp() },
+    { displayName: "Otro", updatedAt: new Date(0) },
+    { displayName: "Otro", email: "other@example.test", updatedAt: serverTimestamp() },
+    { displayName: "Otro", role: "admin", updatedAt: serverTimestamp() },
+    { displayName: "Otro", sensitiveSelfReportConsent: {}, updatedAt: serverTimestamp() },
+  ]) await assertFails(updateDoc(profile, update));
+
+  await assertFails(updateDoc(doc(authenticatedDb(otherUserId), `users/${uid}`), {
+    displayName: "Otra cuenta", updatedAt: serverTimestamp(),
+  }));
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `accountDeletionRequests/${uid}`), { requestedAt: new Date() });
+  });
+  await assertFails(updateDoc(profile, { displayName: "Bloqueado", updatedAt: serverTimestamp() }));
+});
+
 test("mood and journal documents are isolated to their owner", async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
