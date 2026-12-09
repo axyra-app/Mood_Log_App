@@ -35,25 +35,57 @@ test('MIA saluda, administra el recuerdo y ofrece dos permisos independientes', 
       return '¿Qué te serviría hoy? Respuesta ficticia.';
     } }; export const moodAnalyzerAgent = {};`,
   }));
+  await page.addInitScript(() => {
+    const viewport = Object.assign(new EventTarget(), { height: 812, offsetTop: 0 });
+    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+  });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/statistics');
   await page.getByRole('button', { name: /Abrir chat con MIA/ }).click();
   const chat = page.getByRole('region', { name: 'Chat con MIA' });
   await expect(chat.getByText(/^Hola, Persona\./)).toBeVisible();
   await chat.getByRole('checkbox', { name: /Autorizo enviar/ }).click();
+  const composer = chat.getByRole('textbox', { name: 'Mensaje para MIA' });
+  await composer.fill('Como me llamo?');
+  const setKeyboard = (height: number, offsetTop: number) => page.evaluate(({ height, offsetTop }) => {
+    const viewport = window.visualViewport!;
+    Object.assign(viewport, { height, offsetTop });
+    viewport.dispatchEvent(new Event('resize'));
+  }, { height, offsetTop });
+  await setKeyboard(330, 35);
+  const submit = chat.getByRole('button', { name: 'Enviar mensaje a MIA' });
+  await expect.poll(async () => {
+    const field = await composer.boundingBox();
+    const button = await submit.boundingBox();
+    return !!(field && button && field.y >= 35 && button.y + button.height <= 366);
+  }).toBe(true);
+  expect(await composer.evaluate(element => getComputedStyle(element).fontSize)).toBe('16px');
+  await expect(composer).toHaveValue('Como me llamo?');
+  await chat.getByRole('button', { name: 'Enviar mensaje a MIA' }).click();
+  await expect(chat.getByText('En tu perfil apareces como Persona.')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('mia-flags'))).toBeNull();
   await chat.getByRole('button', { name: 'Personalizar MIA' }).click();
   const memory = chat.getByRole('checkbox', { name: /Usar mi recuerdo/ });
   const mood = chat.getByRole('checkbox', { name: /Usar mis registros/ });
   await expect(memory).not.toBeChecked();
   await expect(mood).not.toBeChecked();
   await expect(memory).toBeDisabled();
-  await chat.getByRole('textbox', { name: 'Mi recuerdo para MIA' }).fill('Me ayuda caminar.');
+  await expect(composer).toHaveCount(0);
+  const memoryField = chat.getByRole('textbox', { name: 'Mi recuerdo para MIA' });
+  await memoryField.fill('Me ayuda caminar.');
+  await expect.poll(async () => {
+    const field = await memoryField.boundingBox();
+    return !!(field && field.y >= 35 && field.y + field.height <= 366);
+  }).toBe(true);
+  expect(await memoryField.evaluate(element => getComputedStyle(element).fontSize)).toBe('16px');
   await chat.getByRole('button', { name: 'Guardar recuerdo' }).click();
   await expect(chat.getByText('Recuerdo guardado en tu cuenta.')).toBeVisible();
   await memory.check();
   await expect(mood).not.toBeChecked();
   await chat.getByRole('button', { name: 'Cerrar personalización' }).click();
-  await chat.getByRole('textbox', { name: 'Mensaje para MIA' }).fill('Hola');
+  await setKeyboard(812, 0);
+  await expect(composer).toBeVisible();
+  await composer.fill('Hola');
   await chat.getByRole('button', { name: 'Enviar mensaje a MIA' }).click();
   await expect(chat.getByText(/Respuesta ficticia/)).toBeVisible();
   expect(JSON.parse((await page.evaluate(() => sessionStorage.getItem('mia-flags'))) ?? 'null')).toEqual({ useMemory: true, useMood: false });
@@ -67,6 +99,8 @@ test('MIA saluda, administra el recuerdo y ofrece dos permisos independientes', 
   await expect(chat.getByText('Recuerdo eliminado de Mood Log.')).toBeVisible();
   await expect(memory).not.toBeChecked();
   await expect(mood).toBeChecked();
+  await chat.getByRole('button', { name: 'Cerrar personalización' }).click();
   await chat.getByRole('button', { name: 'Retirar permiso' }).click();
+  await chat.getByRole('button', { name: 'Personalizar MIA' }).click();
   await expect(mood).not.toBeChecked();
 });

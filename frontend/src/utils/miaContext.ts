@@ -9,9 +9,32 @@ export const sanitizeMiaMemory = (value: unknown): string => {
   return note.length <= MIA_MEMORY_LIMIT ? note : '';
 };
 
-export const getMiaGreeting = (name: unknown): string => {
-  const shortName = typeof name === 'string' ? name.trim().split(/\s+/)[0] : '';
-  return shortName && shortName.length <= 40 && !shortName.includes('@')
-    ? `Hola, ${shortName}. Soy MIA. ¿Cómo va tu ánimo hoy?`
+const getMiaProfileName = (name: unknown, email?: string): string => {
+  const value = typeof name === 'string' ? name.trim() : '';
+  const shortName = value.split(/\s+/)[0];
+  const emailPrefix = email?.split('@')[0];
+  if (!shortName || shortName.length > 40 || value.includes('@')
+    || /[\p{Cc}\p{Cf}]/u.test(shortName)
+    || value.toLowerCase() === emailPrefix?.toLowerCase()) return '';
+  return shortName;
+};
+
+export const getMiaGreeting = (name: unknown, email?: string): string => {
+  const shortName = getMiaProfileName(name, email);
+  return shortName ? `Hola, ${shortName}. Soy MIA. ¿Cómo va tu ánimo hoy?`
     : 'Hola, soy MIA. Este es un espacio para hablar de cómo te sientes, sin juicios. ¿Cómo va tu ánimo hoy?';
+};
+
+const localNameQuestions = new Set([
+  'como me llamo', 'cual es mi nombre', 'cual es mi apodo', 'sabes mi nombre',
+  'sabes como me llamo', 'recuerdas mi nombre', 'como me llamas',
+]);
+
+export const getMiaLocalNameReply = (message: string, name: unknown, email?: string): string | null => {
+  const question = message.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/^[¿¡\s]+|[?!.,\s]+$/g, '').replace(/\s+/g, ' ');
+  if (!localNameQuestions.has(question)) return null;
+  const shortName = getMiaProfileName(name, email);
+  return shortName ? `En tu perfil apareces como ${shortName}.`
+    : 'Todavía no tengo un nombre para llamarte. Puedes agregar tu apodo en Configuración → Perfil.';
 };

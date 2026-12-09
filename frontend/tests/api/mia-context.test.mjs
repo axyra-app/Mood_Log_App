@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadMiaProviderContext, parseMiaContextSelection, toMiaMoodBands } from '../../api/_lib/miaContext.ts';
-import { MIA_CONTEXT_VERSION, getMiaGreeting } from '../../src/utils/miaContext.ts';
+import { MIA_CONTEXT_VERSION, getMiaGreeting, getMiaLocalNameReply } from '../../src/utils/miaContext.ts';
 
 const flags = { version: MIA_CONTEXT_VERSION, useMemory: true, useMood: true };
 
@@ -55,6 +55,17 @@ test('never infers a profile name from an email and caps ranges before forwardin
   assert.match(getMiaGreeting('Juano Rivera'), /^Hola, Juano\./);
   assert.doesNotMatch(getMiaGreeting('correo@direccion.test'), /correo/);
   assert.deepEqual(toMiaMoodBands([11, null, 10, 3, 7, 5, 8, 2]), ['alto', 'intermedio', 'intermedio', 'bajo', 'alto']);
+});
+
+test('answers exact profile-name questions locally without exposing email-derived identities', () => {
+  assert.equal(getMiaLocalNameReply('Como me llamo?', 'Juano Rivera', 'privado@example.test'), 'En tu perfil apareces como Juano.');
+  assert.equal(getMiaLocalNameReply(' ¿Cuál es mi apodo? ', 'Luz', 'privado@example.test'), 'En tu perfil apareces como Luz.');
+  for (const [name, email] of [[null, undefined], ['privado', 'privado@example.test'], ['privado@example.test', 'privado@example.test']]) {
+    assert.match(getMiaLocalNameReply('¿Sabes mi nombre?', name, email), /agregar tu apodo/);
+    assert.doesNotMatch(getMiaGreeting(name, email), /privado/);
+  }
+  assert.equal(getMiaLocalNameReply('¿Puedes ver lo que escribí ayer?', 'Juano'), null);
+  assert.equal(getMiaLocalNameReply('Me preguntaron cómo me llamo y me dio pena', 'Juano'), null);
 });
 
 test('server refuses mood context without current separate sensitive-data consent, including revoked and foreign events', async () => {
