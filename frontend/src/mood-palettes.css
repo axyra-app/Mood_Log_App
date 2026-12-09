@@ -162,3 +162,52 @@
   border-radius: 50%;
   border: 1px solid var(--editorial-control);
 }
+
+/* A neutral canvas leaves the selected hue for actions and accents. */
+:root[data-mood-palette='custom'] {
+  --mood-canvas: #ffffff;
+  --mood-surface: #ffffff;
+  --mood-surface-muted: #f5f5f5;
+  --mood-text: #202020;
+  --mood-text-muted: #575757;
+  --mood-border: #dedede;
+  --mood-action: var(--mood-custom-accent);
+  --mood-action-text: #ffffff;
+  --editorial-title: var(--mood-text);
+  --editorial-copy: var(--mood-text-muted);
+  --editorial-tag: var(--mood-surface-muted);
+  --editorial-tag-text: var(--mood-custom-accent);
+  --editorial-control: #737373;
+  --field-art-ink: var(--mood-custom-accent);
+  --field-action-hover: var(--mood-custom-hover);
+}
+:root.dark[data-mood-palette='custom'] {
+  --mood-canvas: #121212;
+  --mood-surface: #1c1c1c;
+  --mood-surface-muted: #282828;
+  --mood-text: #f5f5f5;
+  --mood-text-muted: #bfbfbf;
+  --mood-border: #484848;
+  --mood-action-text: #121212;
+  --editorial-control: #a0a0a0;
+}
+.diary-custom-color {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+}
+.diary-custom-color input {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--editorial-control);
+  border-radius: 5px;
+  background: var(--mood-surface);
+  cursor: pointer;
+}
+.diary-custom-color label {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
