@@ -13,7 +13,6 @@
     "mobile:sync": "npm run mobile:pwa-icons && npm run build:mobile && cap sync",
     "mobile:sync:android": "npm run mobile:pwa-icons && npm run build:mobile && cap sync android",
     "mobile:sync:ios": "npm run mobile:pwa-icons && npm run build:mobile && cap sync ios",
-    "mobile:assets": "capacitor-assets generate --android --ios --iconBackgroundColor #101414 --iconBackgroundColorDark #101414 --splashBackgroundColor #101414 --splashBackgroundColorDark #101414",
     "mobile:open:android": "cap open android",
     "mobile:open:ios": "cap open ios",
     "preview": "vite preview",
@@ -50,7 +49,6 @@
     "web-push": "4.0.0"
   },
   "devDependencies": {
-    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.65.2",
