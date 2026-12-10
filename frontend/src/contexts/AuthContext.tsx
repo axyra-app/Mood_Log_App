@@ -11,7 +11,7 @@ import {
   type UserCredential,
   signOut,
 } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { saveAdultEligibility } from '../services/ageEligibilityService';
 import { analyticsEvents, hasCurrentAnalyticsConsent, setAnalyticsConsent } from '../services/analytics';
@@ -42,6 +42,21 @@ interface User {
     attestedAt: any;
   };
 }
+
+// Publish only the profile for the Firebase identity that owns it.
+const toSessionUser = (firebaseUser: FirebaseUser, profile: DocumentData): User => ({
+  uid: firebaseUser.uid,
+  authCreatedAt: firebaseUser.metadata.creationTime,
+  email: firebaseUser.email,
+  displayName: profile.displayName || firebaseUser.displayName || null,
+  role: 'user',
+  createdAt: profile.createdAt,
+  updatedAt: profile.updatedAt,
+  phone: profile.phone,
+  firstName: profile.firstName,
+  lastName: profile.lastName,
+  adultEligibility: profile.adultEligibility,
+});
 
 export const hasCurrentAdultEligibility = (user: User | null): boolean =>
   hasCurrentAdultEligibilityMarker(user?.adultEligibility);
@@ -143,8 +158,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       const currentRevision = ++authRevision;
-      const isGoogleSignIn = firebaseUser?.providerData.some(({ providerId }) => providerId === 'google.com')
-        && !googleRegistrationInProgress.current;
+      const isGoogleSignIn = firebaseUser?.providerData.some(({ providerId }) => providerId === 'google.com');
       // Never carry a previous account's choice across an auth transition.
       void setAnalyticsConsent(false);
       
@@ -155,6 +169,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(true);
       setProfileLoaded(false);
       setUser(null);
+
+      // The explicit Google registration owns profile creation and legal acceptance.
+      // This listener can fire before either write; never publish that partial profile.
+      if (isGoogleSignIn && googleRegistrationInProgress.current) return;
 
       try {
         if (firebaseUser) {
@@ -173,21 +191,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               ) {
                 void setAnalyticsConsent(true);
               }
-              const userDataWithAuth: User = {
-                uid: firebaseUser.uid,
-                authCreatedAt: firebaseUser.metadata.creationTime,
-                email: firebaseUser.email,
-                displayName: userData.displayName || firebaseUser.displayName || null,
-                role: 'user',
-                createdAt: userData.createdAt,
-                updatedAt: userData.updatedAt,
-                phone: userData.phone,
-                firstName: userData.firstName,
-                lastName: userData.lastName,
-                adultEligibility: userData.adultEligibility,
-              };
-
-              setUser(userDataWithAuth);
+              setUser(toSessionUser(firebaseUser, userData));
               setProfileLoaded(true);
             } else if (isGoogleSignIn) {
               // A successful Google OAuth flow alone is not a Mood Log registration.
@@ -197,7 +201,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               setGoogleRedirectError('No encontramos un perfil de Mood Log para la cuenta de Google que elegiste. Si ya tienes un diario, entra con el correo y el método originales. Si eres nuevo, selecciona «Crear una cuenta».');
               await signOut(auth);
             } else {
-              // Only explicit registration (or an email account) can initialize a profile.
+              // Keep basic profile initialization for email accounts only.
               const basicUserData = {
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0],
@@ -398,48 +402,43 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       
-      const profileRef = doc(db, 'users', result.user.uid);
+      const registrationUser = result.user;
+      const requireSameSession = () => {
+        if (auth.currentUser !== registrationUser) {
+          throw new Error('La sesión cambió. Vuelve a iniciar sesión.');
+        }
+      };
+      requireSameSession();
+      const profileRef = doc(db, 'users', registrationUser.uid);
       const userDoc = await getDoc(profileRef);
-      const existingAdultEligibility = userDoc.data()?.adultEligibility;
+      requireSameSession();
+      const profile = userDoc.data() ?? {};
+      let adultEligibility = profile.adultEligibility;
 
-      if (!userDoc.exists()) {
+      if (!hasCurrentAdultEligibilityMarker(adultEligibility)) {
+        adultEligibility = {
+          isAdult: true,
+          version: ADULT_ELIGIBILITY_VERSION,
+          attestedAt: new Date(),
+        };
         await setDoc(profileRef, {
-          email: result.user.email,
-          displayName: result.user.displayName || result.user.email?.split('@')[0],
-          role: 'user',
-          adultEligibility: {
-            isAdult: true,
-            version: ADULT_ELIGIBILITY_VERSION,
-            attestedAt: serverTimestamp(),
-          },
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
-      } else if (!existingAdultEligibility) {
-        await setDoc(profileRef, {
-          adultEligibility: {
-            isAdult: true,
-            version: ADULT_ELIGIBILITY_VERSION,
-            attestedAt: serverTimestamp(),
-          },
+          ...(!userDoc.exists() ? {
+            email: registrationUser.email,
+            displayName: registrationUser.displayName || registrationUser.email?.split('@')[0] || 'Mi diario',
+            role: 'user',
+            createdAt: serverTimestamp(),
+          } : {}),
+          adultEligibility: { ...adultEligibility, attestedAt: serverTimestamp() },
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
 
+      requireSameSession();
       await recordCurrentLegalAcceptance();
-
-      if (!existingAdultEligibility) {
-        setUser((currentUser) => currentUser ? {
-          ...currentUser,
-          adultEligibility: {
-            isAdult: true,
-            version: ADULT_ELIGIBILITY_VERSION,
-            attestedAt: new Date(),
-          },
-        } : currentUser);
-      }
-      
-      // La lógica de verificación de perfil se maneja en onAuthStateChanged
+      requireSameSession();
+      setUser(toSessionUser(registrationUser, { ...profile, adultEligibility }));
+      setProfileLoaded(true);
+      setLoading(false);
     } catch (error: any) {
       console.error('Google sign-up failed:', getSafeAuthErrorCode(error));
       setLoading(false);
@@ -452,6 +451,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error('Solicitud cancelada. Por favor, intenta de nuevo.');
       }
       
+      if (error instanceof Error && !('code' in error)) throw error;
       throw new Error(getGoogleSignInErrorMessage(error));
     } finally {
       googleRegistrationInProgress.current = false;
@@ -467,7 +467,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (!hasCurrentAdultEligibilityMarker(profileSnapshot.data()?.adultEligibility)) {
       throw new Error('Confirma tu edad en la pantalla correspondiente antes de aceptar los documentos.');
     }
+    if (auth.currentUser !== currentUser) throw new Error('La sesión cambió. Vuelve a iniciar sesión.');
     await recordCurrentLegalAcceptance();
+    if (auth.currentUser !== currentUser) throw new Error('La sesión cambió. Vuelve a iniciar sesión.');
+    setUser(toSessionUser(currentUser, profileSnapshot.data() ?? {}));
+    setProfileLoaded(true);
+    setLoading(false);
   };
 
   const confirmAdultEligibility = async (confirmedAdult: boolean) => {
