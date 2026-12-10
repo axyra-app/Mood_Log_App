@@ -106,6 +106,11 @@ export const getPasswordResetErrorMessage = (error: any): string => {
 export const getGoogleSignInErrorMessage = (error: any): string => {
   const errorCode = error?.code || error?.message || '';
   
+  if (errorCode.includes('account-exists-with-different-credential')
+    || errorCode.includes('email-already-in-use')) {
+    return 'Ese correo ya tiene una cuenta. Entra con tu método original y, si usas contraseña, puedes vincular Google desde Configuración.';
+  }
+
   // Specific Google sign-in errors
   if (errorCode.includes('popup-closed-by-user')) {
     return 'Inicio de sesión cancelado. Inténtalo de nuevo.';

@@ -221,6 +221,9 @@ const RegisterSimple: React.FC = () => {
           <GoogleMark /> Continuar con Google
         </button>
       </form>
+      <p className='access-notice text-sm'>
+        Si ya tienes un diario, no te registres de nuevo. Entra con tu método original para conservar tu cuenta.
+      </p>
       <div className='access-footer'>
         <span>¿Ya tienes una cuenta?</span> <Link to='/login' className='access-link'>Inicia sesión</Link>
       </div>
