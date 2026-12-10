@@ -85,9 +85,12 @@ const LoginSimple: React.FC = () => {
       {installed && !user && (
         <p className='access-notice text-sm'>
           Si ya tenías cuenta en el navegador, entra con el mismo correo y el mismo método.
-          No tienes que registrarte otra vez. Tu diario queda en tu cuenta.
+          No tienes que registrarte otra vez. Puedes vincular Google desde Configuración en el navegador.
         </p>
       )}
+      {!installed && !user && <p className='access-notice text-sm'>
+        Si creaste tu cuenta con correo y contraseña, usa ese método. Después puedes vincular Google desde Configuración sin crear otro diario.
+      </p>}
       <form onSubmit={handleSubmit} className='access-form'>
         <div className='access-field'>
           <label htmlFor='login-email'>Correo electrónico</label>

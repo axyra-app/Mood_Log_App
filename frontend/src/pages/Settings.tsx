@@ -1,3 +1,4 @@
+import { browserPopupRedirectResolver, GoogleAuthProvider, linkWithPopup } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Clock, Globe, Info, Moon, Save, Shield, Sun, User } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -38,6 +39,8 @@ const Settings: React.FC = () => {
   const { hash } = useLocation();
   const [isLoaded, setIsLoaded] = useState(false);
   const [settingsLoadError, setSettingsLoadError] = useState(false);
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
+  const [googleLinkMessage, setGoogleLinkMessage] = useState<{ message: string; success: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const [deletionDialogOpen, setDeletionDialogOpen] = useState(false);
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
@@ -54,6 +57,40 @@ const Settings: React.FC = () => {
   const isGoogleUser = currentUser?.providerData?.some((p) => p.providerId === 'google.com') ?? false;
   const hasPasswordProvider = currentUser?.providerData.some((p) => p.providerId === 'password') ?? false;
   const canReauthenticateForDeletion = isGoogleUser || hasPasswordProvider;
+
+  const installed = window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+  const linkGoogleToCurrentDiary = async () => {
+    const originalUser = auth.currentUser;
+    if (!user || !originalUser || user.uid !== originalUser.uid || isGoogleUser || linkingGoogle || installed) return;
+
+    setGoogleLinkMessage(null);
+    setLinkingGoogle(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const result = await linkWithPopup(originalUser, provider, browserPopupRedirectResolver);
+      if (result.user.uid !== originalUser.uid || auth.currentUser?.uid !== originalUser.uid) {
+        throw new Error('La sesión cambió');
+      }
+      setGoogleLinkMessage({ message: 'Google quedó vinculado a este mismo diario.', success: true });
+    } catch (error) {
+      logSanitizedClientError('Google provider link failed', error);
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+      const message = code === 'auth/credential-already-in-use'
+        || code === 'auth/email-already-in-use' || code === 'auth/account-exists-with-different-credential'
+        ? 'Esa cuenta de Google ya está vinculada a otro perfil. No se movió ni se borró ningún registro.'
+        : code === 'auth/popup-closed-by-user'
+        ? 'Se canceló la vinculación. Puedes intentarlo de nuevo.'
+        : code === 'auth/requires-recent-login'
+        ? 'Vuelve a iniciar sesión con tu método original antes de vincular Google.'
+        : 'No se pudo vincular Google. Intenta de nuevo en Safari o Chrome y permite la ventana de Google.';
+      setGoogleLinkMessage({ message, success: false });
+    } finally {
+      setLinkingGoogle(false);
+    }
+  };
 
   // Estados para configuración
   const [settings, setSettings] = useState<SettingsState>({
@@ -411,6 +448,27 @@ const Settings: React.FC = () => {
             </div>
             {hasPasswordProvider && <Link className='btn-primary' to='/settings/password'>Cambiar contraseña</Link>}
           </section>
+
+          {user && (
+            <section className='card flex flex-wrap items-center justify-between gap-4'>
+              <div>
+                <h2 className='text-lg font-semibold'>Acceso con Google</h2>
+                <p className='text-sm text-[var(--mood-text-muted)]'>
+                  {isGoogleUser ? 'Google está vinculado a este diario.'
+                    : installed ? 'Para vincular Google, abre Mood Log en Safari o Chrome, entra con tu cuenta original y vuelve a Configuración.'
+                    : 'Vincula tu cuenta de Google para entrar al mismo diario sin crear otro perfil.'}
+                </p>
+                {googleLinkMessage && <p className='mt-2 text-sm' role={googleLinkMessage.success ? 'status' : 'alert'}>
+                  {googleLinkMessage.message}
+                </p>}
+              </div>
+              {!isGoogleUser && !installed && hasPasswordProvider && (
+                <button type='button' className='btn-primary' disabled={linkingGoogle} onClick={linkGoogleToCurrentDiary}>
+                  {linkingGoogle ? 'Vinculando…' : 'Vincular Google'}
+                </button>
+              )}
+            </section>
+          )}
 
           <section className='card'>
             <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>

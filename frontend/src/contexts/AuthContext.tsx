@@ -12,7 +12,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { saveAdultEligibility } from '../services/ageEligibilityService';
 import { analyticsEvents, hasCurrentAnalyticsConsent, setAnalyticsConsent } from '../services/analytics';
 import { auth, db, useGoogleRedirectForLogin } from '../services/firebase';
@@ -99,6 +99,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const googleRegistrationInProgress = useRef(false);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -115,7 +116,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }).catch((error) => {
         if (active) {
           logSanitizedClientError('Google redirect sign-in failed', error);
-          setGoogleRedirectError('No se pudo completar el acceso con Google. Puedes reintentar o abrir Mood Log en Safari.');
+          const code = getSafeAuthErrorCode(error);
+          setGoogleRedirectError(code === 'auth/account-exists-with-different-credential' || code === 'auth/email-already-in-use'
+            ? getGoogleSignInErrorMessage(error)
+            : 'No se pudo completar el acceso con Google. Puedes reintentar o abrir Mood Log en Safari.');
         }
       });
     }
@@ -139,6 +143,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       const currentRevision = ++authRevision;
+      const isGoogleSignIn = firebaseUser?.providerData.some(({ providerId }) => providerId === 'google.com')
+        && !googleRegistrationInProgress.current;
       // Never carry a previous account's choice across an auth transition.
       void setAnalyticsConsent(false);
       
@@ -183,8 +189,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
               setUser(userDataWithAuth);
               setProfileLoaded(true);
+            } else if (isGoogleSignIn) {
+              // A successful Google OAuth flow alone is not a Mood Log registration.
+              // Never create a second diary from the login screen. The Auth identity
+              // can still be used through explicit registration, with consent.
+              if (auth.currentUser?.uid !== firebaseUser.uid) return;
+              setGoogleRedirectError('No encontramos un perfil de Mood Log para la cuenta de Google que elegiste. Si ya tienes un diario, entra con el correo y el método originales. Si eres nuevo, selecciona «Crear una cuenta».');
+              await signOut(auth);
             } else {
-              // Si no existe el documento, crear uno básico para usuarios de Google
+              // Only explicit registration (or an email account) can initialize a profile.
               const basicUserData = {
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0],
@@ -215,6 +228,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             }
           } catch (error) {
             logSanitizedClientError('User profile load failed', error);
+            if (isGoogleSignIn) {
+              if (isMounted && currentRevision === authRevision && auth.currentUser?.uid === firebaseUser.uid) {
+                setGoogleRedirectError('No pudimos cargar tu diario. Revisa tu conexión e intenta de nuevo.');
+                await signOut(auth);
+              }
+              return;
+            }
             // En caso de error, usar datos básicos de Firebase Auth
             const userData: User = {
               uid: firebaseUser.uid,
@@ -369,6 +389,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       throw new Error('Confirma la aceptación de los términos y el aviso de privacidad.');
     }
 
+    googleRegistrationInProgress.current = true;
     try {
       setLoading(true);
       const provider = new GoogleAuthProvider();
@@ -432,6 +453,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       
       throw new Error(getGoogleSignInErrorMessage(error));
+    } finally {
+      googleRegistrationInProgress.current = false;
     }
   };
 

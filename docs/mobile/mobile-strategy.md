@@ -4,7 +4,7 @@
 
 El frontend es una SPA responsive en React/Vite con `vite-plugin-pwa`. Se añadió Capacitor 8 para reutilizar ese frontend como contenedor nativo Android e iOS sin duplicar las pantallas existentes. El identificador configurado es `com.moodlog.app`; los proyectos nativos viven en `frontend/android/` y `frontend/ios/`.
 
-La navegación inferior compacta aparece en las rutas protegidas del teléfono (Inicio, Ánimo, Diario, Tendencias y Perfil). El shell respeta las safe areas, el teclado y el modo claro/oscuro. Android desactiva copias de seguridad automáticas de los datos de la app. Los iconos y pantallas de inicio nativos se generan desde `frontend/assets/logo.svg` mediante `npm run mobile:assets`.
+La navegación inferior compacta aparece en las rutas protegidas del teléfono (Inicio, Ánimo, Diario, Tendencias y Perfil). El shell respeta las safe areas, el teclado y el modo claro/oscuro. Android desactiva copias de seguridad automáticas de los datos de la app. Los iconos y pantallas de inicio nativos ya están versionados en los proyectos Android e iOS. La CLI anterior de generación se retiró por avisos de seguridad en su cadena de dependencias; no se requieren cambios en estos recursos al sincronizar la app. Si se rediseña la identidad nativa, hay que revisar y reemplazar los recursos en los proyectos correspondientes.
 
 El proyecto Android se generó y su variante debug compiló en este equipo Windows. El proyecto Xcode de iOS y sus recursos también se generaron; compilar, ejecutar en simulador iPhone, firmar y distribuir iOS debe hacerse en macOS con Xcode 26 o posterior. Esa compilación no se ha realizado aquí.
 
@@ -13,7 +13,7 @@ La app móvil comparte el frontend y sus servicios actuales; Capacitor no convie
 Los proyectos nativos son fuentes versionables; los productos de Gradle, CocoaPods, Xcode y el SDK local están ignorados. Comandos útiles desde `frontend/`:
 
 ```powershell
-npm run mobile:assets
+npm run mobile:pwa-icons
 npm run mobile:sync
 npm run mobile:open:android
 npm run mobile:open:ios
