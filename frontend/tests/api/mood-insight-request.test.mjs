@@ -29,14 +29,30 @@ test('three and four days get tentative comparisons, five or more can identify e
     moodLogs.push(log('01', '15', 4)); // Multiple records cannot increase the number of days.
     const request = prepareMoodInsightRequest({ moodData: { moodLogs, period: 'semana' } });
     assert.equal(request.mode, count < 5 ? 'preliminary' : 'recurring');
+    const ordered = [...moodLogs].sort((a, b) => a.date.localeCompare(b.date));
     assert.deepEqual(JSON.parse(request.userContent), {
-      period: 'semana',
-      moodLogs: moodLogs.map(({ notes: _notes, ...data }) => data),
+      moodLogs: ordered.map(({ date, notes: _notes, ...data }) => ({
+        day: Number(date.slice(8, 10)),
+        ...data,
+      })),
     });
+    assert.doesNotMatch(request.userContent, /2026-12-|Texto ficticio|semana/);
+    assert.match(request.systemPrompt, /no significan días consecutivos/);
     assert.match(request.systemPrompt, /No enumeres días, fechas, puntajes individuales/);
     assert.match(request.systemPrompt, /No diagnostiques/);
     assert.match(request.systemPrompt, count < 5 ? /señal inicial, no como tendencia/ : /por sí sola no acredita un patrón/);
   }
+});
+
+test('uses Bogotá day groups, chronological order and no gap or period even for unsorted sparse input', () => {
+  const request = prepareMoodInsightRequest({ moodData: {
+    period: 'marcador-ficticio-privado',
+    moodLogs: [log('21', '17', 8), log('07', '02', 6), log('06', '23', 2), log('12', '15', 5)],
+  } });
+  assert.equal(request.mode, 'preliminary');
+  const data = JSON.parse(request.userContent);
+  assert.deepEqual(data.moodLogs.map(({ day, mood }) => [day, mood]), [[1, 2], [1, 6], [2, 5], [3, 8]]);
+  assert.doesNotMatch(request.userContent, /2026-12-|Texto ficticio|marcador-ficticio-privado/);
 });
 
 test('drops generated patterns and factors unless at least five dates are present', () => {
