@@ -573,19 +573,35 @@ export const prepareMoodInsightRequest = (body: AiRequest) => {
   const sanitized = getMoodData(body);
   if (!sanitized) return null;
 
-  const data = JSON.parse(sanitized) as { moodLogs: { date: string; mood: number }[] };
-  const distinctDays = new Set(data.moodLogs.map(({ date }) => COLOMBIA_DATE_FORMATTER.format(new Date(date))));
-  const mode: keyof typeof moodInsightInstructions = distinctDays.size < 3 ? 'individual' : distinctDays.size < 5 ? 'preliminary' : 'recurring';
-  let userContent = sanitized;
-
+  const { moodLogs } = JSON.parse(sanitized) as {
+    moodLogs: (Record<string, unknown> & { date: string; mood: number })[];
+  };
+  // Absolute dates stay inside Mood Log. A relative day number is enough to
+  // distinguish recorded Bogotá days without exposing dates, times or gaps.
+  const ordered = [...moodLogs].sort((first, second) => first.date.localeCompare(second.date));
+  const dayNumbers = new Map<string, number>();
+  const relativeLogs = ordered.map(({ date, ...log }) => {
+    const day = COLOMBIA_DATE_FORMATTER.format(new Date(date));
+    const number = dayNumbers.get(day) ?? dayNumbers.size + 1;
+    dayNumbers.set(day, number);
+    return { day: number, ...log };
+  });
+  const mode: keyof typeof moodInsightInstructions = dayNumbers.size < 3 ? 'individual' : dayNumbers.size < 5 ? 'preliminary' : 'recurring';
   if (mode === 'individual') {
-    const latest = data.moodLogs.reduce((latest, log) => log.date > latest.date ? log : latest);
-    // A reflection on a single check-in does not need calendar dates.
-    const { date: _date, ...moodLog } = latest;
-    userContent = JSON.stringify({ moodLogs: [moodLog] });
+    const { day: _day, ...log } = relativeLogs[relativeLogs.length - 1];
+    return {
+      mode,
+      systemPrompt: moodSystemPrompt + '\n' + moodInsightInstructions[mode],
+      userContent: JSON.stringify({ moodLogs: [log] }),
+    };
   }
 
-  return { mode, systemPrompt: moodSystemPrompt + '\n' + moodInsightInstructions[mode], userContent };
+  const dayInstruction = 'El campo day indica únicamente el orden de los días con registros. El mismo número indica el mismo día; números seguidos no significan días consecutivos. No infieras fechas, horas, intervalos ni días de la semana.';
+  return {
+    mode,
+    systemPrompt: moodSystemPrompt + '\n' + moodInsightInstructions[mode] + '\n' + dayInstruction,
+    userContent: JSON.stringify({ moodLogs: relativeLogs }),
+  };
 };
 
 export const limitMoodInsightSections = (
