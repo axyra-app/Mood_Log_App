@@ -32,7 +32,7 @@ const RegisterSimple: React.FC = () => {
         return; // No redirigir si ya estamos en otra página
       }
 
-      navigate(hasCurrentAdultEligibility(user) ? '/dashboard' : '/age-confirmation');
+      navigate(hasCurrentAdultEligibility(user) ? '/dashboard' : '/age-confirmation', { replace: true });
     }
   }, [user, navigate, registrationState]);
 
@@ -138,9 +138,7 @@ const RegisterSimple: React.FC = () => {
       setRegistrationState('pending');
       await signUpWithGoogle(confirmedAdult, agreedToTerms);
       setRegistrationState('idle');
-      toast.success('¡Cuenta creada con Google! Completa tu perfil para continuar');
-
-      // No navegar manualmente, dejar que onAuthStateChanged maneje la navegación
+      toast.success('¡Bienvenido a Mood Log!');
     } catch (error: any) {
       console.error('Google registration failed');
       setRegistrationState(auth.currentUser ? 'acceptance_failed' : 'idle');
