@@ -1,6 +1,6 @@
 # Mood Log: guía de continuidad
 
-**Corte:** 9 de diciembre de 2026. **Referencia de código:** [c61dd20](https://github.com/axyra-app/Mood_Log_App/commit/c61dd20d3b547ed16525d1e0425fedd3f9c91bab). La [web oficial](https://mood-log-app-main.vercel.app/) es la que usan quienes ya prueban el producto. «Publicado» no significa que todos los recorridos hayan sido comprobados en teléfonos físicos ni que el producto esté listo para difusión general.
+**Corte:** 10 de diciembre de 2026 (hora de Colombia). **Referencia de código verificada:** [39d26d8](https://github.com/axyra-app/Mood_Log_App/commit/39d26d8cd4d2dc609992e2560d7aa4958f68a78b). La [web oficial](https://mood-log-app-main.vercel.app/) es la que usan quienes ya prueban el producto. «Publicado» no significa que todos los recorridos hayan sido comprobados en teléfonos físicos ni que el producto esté listo para difusión general.
 
 ## Qué es Mood Log
 
@@ -20,6 +20,13 @@ Diario personal para adultos: registrar el ánimo, escribir, leer el historial y
 
 La prueba temprana de exportación desde el ícono de iPhone ([PR 58](https://github.com/axyra-app/Mood_Log_App/pull/58)) quedó reemplazada por la decisión de exportar solo desde la web. La alternativa al selector de Google ([PR 56](https://github.com/axyra-app/Mood_Log_App/pull/56)) no se ha fusionado; no debe tratarse como corrección aplicada.
 
+## Últimos cambios publicados · acceso y privacidad
+
+- **Google en iPhone instalado.** Se corrigió el retorno de Google ([PR 74](https://github.com/axyra-app/Mood_Log_App/pull/74)). El acceso de una cuenta existente quedó confirmado en un iPhone físico. Esto no verifica el primer registro en un iPhone después del PR 77.
+- **Conservar el mismo diario.** Si una cuenta con correo y contraseña quiere usar Google, abre la web en Safari o Chrome, entra primero con el método original y usa **Configuración → Vincular Google** ([PR 76](https://github.com/axyra-app/Mood_Log_App/pull/76)). Si Google no encuentra un perfil, la app avisa en vez de abrir un diario vacío. No se fusionan cuentas existentes ni se mueven entradas automáticamente.
+- **Primer registro con Google.** Envía directo al diario cuando el perfil y la aceptación ya quedaron guardados; no pide iniciar sesión otra vez ([PR 77](https://github.com/axyra-app/Mood_Log_App/pull/77)). Publicado en la URL oficial y probado con Android simulado, incluido el reintento de aceptación. Falta el primer registro en iPhone y Android físicos. La opción de instalación en Android no cambió.
+- **Privacidad de IA.** Tendencias omite fechas, horas y notas de ánimo al enviar el análisis ([PR 75](https://github.com/axyra-app/Mood_Log_App/pull/75)). Con dos cuentas ficticias, Firebase local y un sustituto de Groq, se verificaron el aislamiento entre cuentas, los permisos separados de recuerdo y ánimo, y el bloqueo del envío de ánimo al revocar su autorización. El análisis de diario sí envía el texto elegido por la persona. No se enviaron datos al proveedor real. Falta verificar **Zero Data Retention** para la organización que sirve Mood Log, sin compartir claves; consulta [Data Controls de Groq](https://console.groq.com/settings/data-controls).
+
 ## Retomar el código y probar sin datos reales
 
 1. Usa Node.js 24.x y JDK 21 para coincidir con [CI](../.github/workflows/ci.yml). Instala desde `frontend/` con `npm ci`.
@@ -29,7 +36,7 @@ La prueba temprana de exportación desde el ícono de iPhone ([PR 58](https://gi
 
 ## Qué falta antes de difundir
 
-1. **Acceso en teléfonos reales.** Instagram → Safari/Chrome → instalación → iniciar con la misma cuenta. En iPhone, cubrir apertura/cancelación del selector de Google y regreso al ícono. El cambio de contraseña fue comprobado por un usuario; falta comprobar la coherencia de los enlaces de soporte en el correo.
+1. **Acceso en teléfonos reales.** Instagram → Safari/Chrome → instalación → iniciar con la misma cuenta. Comprobar el primer registro con Google en iPhone y Android físicos; en iPhone, comprobar también la cancelación del selector y el regreso al ícono. El cambio de contraseña fue comprobado por un usuario; falta comprobar la coherencia de los enlaces de soporte en el correo.
 2. **Flujo diario y recordatorios.** Con cuentas ficticias: guardar y recargar una entrada sin duplicarla, guardar apodo y reabrir, probar una hora como 12:23 con pantalla bloqueada en Android/iPhone y verificar que al apagar el aviso no se entregue en otro día elegible. No cambies el horario de un usuario real para hacer estas pruebas.
 3. **IA y sus permisos.** Probar Tendencias con 1, 3 y 5 días ficticios, sin recitar los datos. Probar recuerdo solo, ánimo solo y revocación. Las pruebas con dobles de prueba y emulador cubrieron permisos e aislamiento; no sustituyen una validación integral del flujo desplegado con el proveedor.
 4. **Privacidad operativa.** Verificar retención y configuración efectiva de proveedores, respaldos y restauración, y el manejo de solicitudes. Borrar datos activos localmente no demuestra purga de copias ni registros de terceros. Mantener el borrado automático pausado hasta la aprobación y la verificación correspondientes. Ver [retención y restauración](privacy/retencion-y-restauracion-beta.md) e [inventario](privacy/inventario-y-trazabilidad-de-datos.md).
